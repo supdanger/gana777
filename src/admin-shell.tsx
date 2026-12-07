@@ -38,10 +38,24 @@ const garlandCharms = [
 function HomeGarland() {
   return <div className="admin-garland" aria-hidden="true">
     <svg viewBox="0 0 1200 72" role="presentation">
+      <defs>
+        <filter id="garland-bulb" x="-120%" y="-120%" width="340%" height="340%">
+          <feGaussianBlur stdDeviation="2.4" result="bloom" />
+          <feMerge>
+            <feMergeNode in="bloom" />
+            <feMergeNode in="bloom" />
+            <feMergeNode in="SourceGraphic" />
+          </feMerge>
+        </filter>
+      </defs>
       <path d="M0 10 Q150 68 300 10 Q450 68 600 10 Q750 68 900 10 Q1050 68 1200 10" fill="none" stroke="#0c2416" strokeWidth="16" strokeLinecap="round" />
       <path d="M0 10 Q150 68 300 10 Q450 68 600 10 Q750 68 900 10 Q1050 68 1200 10" fill="none" stroke="#246b3d" strokeWidth="12" strokeLinecap="round" />
       <path d="M0 8 Q150 58 300 8 Q450 58 600 8 Q750 58 900 8 Q1050 58 1200 8" fill="none" stroke="#8fce9a" strokeWidth="2" strokeLinecap="round" opacity="0.55" />
-      {garlandLights.map(light => <circle className="admin-garland-light" key={light.x} cx={light.x} cy={light.y} r="2.2" fill="#ffe3a3" style={{ animationDelay: light.delay, animationDuration: light.duration }} />)}
+      {garlandLights.map(light => <g className="admin-garland-light" key={light.x} style={{ animationDelay: light.delay, animationDuration: light.duration }}>
+        <circle cx={light.x} cy={light.y} r="8" fill="#ffd56a" filter="url(#garland-bulb)" />
+        <circle cx={light.x} cy={light.y} r="3.2" fill="#fff6d2" />
+        <circle cx={light.x} cy={light.y} r="1.3" fill="#fff" />
+      </g>)}
       {garlandCharms.map(charm => <g className="admin-garland-charm" key={charm.x} style={{ animationDelay: charm.delay, animationDuration: charm.duration }}>
         <ellipse cx={charm.x} cy="30" rx="7" ry="3" fill="#173726" />
         <circle cx={charm.x} cy="42" r="7.5" fill={charm.fill} stroke={charm.edge} strokeWidth="1.2" />

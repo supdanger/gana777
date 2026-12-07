@@ -98,11 +98,11 @@
 .admin-garland-light { transform-box: fill-box; transform-origin: center; animation-name: admin-garland-twinkle; animation-timing-function: ease-in-out; animation-iteration-count: infinite; }
 .admin-garland-charm { transform-box: fill-box; transform-origin: center top; animation-name: admin-garland-bob; animation-timing-function: ease-in-out; animation-iteration-count: infinite; }
 @keyframes admin-garland-sway { 0%, 100% { transform: translateY(0) rotate(-0.3deg); } 50% { transform: translateY(3px) rotate(0.3deg); } }
-@keyframes admin-garland-twinkle { 0%, 100% { opacity: 0.22; } 46% { opacity: 1; } 72% { opacity: 0.4; } }
+@keyframes admin-garland-twinkle { 0%, 100% { opacity: 0.18; } 12% { opacity: 1; } 28% { opacity: 0.42; } 46% { opacity: 1; } 63% { opacity: 0.3; } 78% { opacity: 0.92; } }
 @keyframes admin-garland-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(4px); } }
 @media (prefers-reduced-motion: reduce) {
   .admin-garland svg, .admin-garland-light, .admin-garland-charm { animation: none; }
-  .admin-garland-light { opacity: 0.8; }
+  .admin-garland-light { opacity: 0.95; }
 }
 .admin-shell .admin-content.page-home { padding-top: 8px; }
 .admin-shell .admin-topbar .admin-breadcrumb { flex: 1; min-width: 0; }
