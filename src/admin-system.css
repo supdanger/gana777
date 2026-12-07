@@ -158,11 +158,20 @@
 .admin-shell .admin-content .themes-admin button.theme-preset-pick { border: 0; background: transparent; box-shadow: none; color: inherit; }
 .admin-shell .admin-content .request-route { color: var(--panel-muted); }
 
-.admin-overview-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; margin: 0 0 24px; }
+.admin-overview-heading { position: relative; display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; margin: 0 0 24px; overflow: hidden; }
+.admin-overview-heading > :not(.overview-snow) { position: relative; z-index: 1; }
 .admin-overview-heading h1 { margin: 0 0 7px; }
 .admin-overview-heading p { margin: 0; color: var(--panel-muted); font-size: 13px; }
+.overview-snow { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+.overview-snow span { position: absolute; top: 0; border-radius: 50%; background: #f4f8ff; box-shadow: 0 0 4px #ffffff73; animation-name: overview-snow-fall; animation-timing-function: linear; animation-iteration-count: infinite; }
+@keyframes overview-snow-fall { from { transform: translate3d(0, -8px, 0); } to { transform: translate3d(var(--drift), 78px, 0); } }
+@media (prefers-reduced-motion: reduce) { .overview-snow { display: none; } }
 .admin-overview-date { padding-top: 5px; color: var(--panel-subtle); font-size: 12px; text-align: right; text-transform: capitalize; }
 .admin-overview-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; margin-bottom: 24px; }
+.admin-overview-month { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-bottom: 14px; }
+.overview-metric.is-month .overview-metric-label small { display: block; margin-top: 2px; color: var(--panel-subtle); font-size: 11px; font-weight: 400; }
+.overview-metric.is-month .overview-metric-value { font-size: clamp(16px, 2.2vw, 28px); font-variant-numeric: tabular-nums; }
+.overview-month-status { margin: -6px 0 18px; color: var(--panel-subtle); font-size: 12px; }
 .admin-shell .admin-content .overview-metric { display: grid; grid-template-columns: 1fr auto; gap: 16px 12px; min-width: 0; padding: 18px; border: 1px solid var(--panel-border); border-radius: 10px; background: var(--panel-surface); color: var(--panel-text); text-align: left; box-shadow: none; }
 .admin-shell .admin-content .overview-metric:hover:not(:disabled) { border-color: var(--panel-accent-border); background: var(--panel-surface-raised); }
 .overview-metric-label { align-self: center; color: var(--panel-muted); font-size: 12px; font-weight: 500; }
@@ -216,6 +225,7 @@
   .admin-overview-heading { display: block; margin-bottom: 20px; }
   .admin-overview-date { display: block; margin-top: 10px; text-align: left; font-size: 11px; }
   .admin-overview-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .admin-overview-month { grid-template-columns: minmax(0, 1fr); }
   .admin-shell .admin-content .overview-metric { padding: 14px; gap: 13px 6px; }
   .overview-metric-label { font-size: 11px; }
   .overview-metric-icon { width: 25px; height: 25px; }
@@ -236,6 +246,11 @@
 
 /* Keep the action label from stealing the heading's column on narrow cards. */
 .admin-shell .admin-content .overview-metric { grid-template-columns: minmax(0, 1fr) 30px; }
+.admin-shell .admin-content .overview-metric.is-month.has-mascot { position: relative; overflow: hidden; min-height: 148px; grid-template-columns: minmax(0, 1fr); }
+.overview-metric.has-mascot .overview-metric-mascot { position: absolute; z-index: 1; right: 0; bottom: 0; width: min(168px, 46%); height: 100%; object-fit: contain; object-position: right bottom; filter: drop-shadow(0 8px 16px #230d3b66); pointer-events: none; user-select: none; }
+.overview-metric.has-mascot .overview-metric-label,
+.overview-metric.has-mascot .overview-metric-footer { position: relative; z-index: 2; max-width: calc(100% - 158px); }
+.overview-metric.has-mascot .overview-metric-footer { justify-content: flex-start; gap: 12px; }
 .overview-metric-footer { display: flex; grid-column: 1 / -1; align-items: end; justify-content: space-between; gap: 8px; min-width: 0; }
 .overview-metric-label { line-height: 1.5; }
 .admin-shell .bonus-counter-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 12px; }

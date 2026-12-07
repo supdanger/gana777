@@ -194,6 +194,7 @@ async function openApp(admin, mobile = false, queue = null, bonusPlan = null, ch
       else if (resource === 'special_bonus_availability' && bonusPlan?.availability) { const serverNow = new Date(await page.evaluate(() => Date.now()) + (bonusPlan.clockOffset || 0)).toISOString(); body = bonusPlan.availability.map(row => ({ ...row, server_now: serverNow })); }
       else if (resource === 'get_bank_operation_status') { body = { mode: 'online', resumes_at: null, active_shift_key: 'morning' }; single = true; }
       else if (resource === 'get_bonus_counter_dashboard') body = { active: { id: 1, started_at: stamp(0), summary: { counters: [{ key: 'fixed-1000', title: 'Bono + $1.000', loads: 41, bonusTotal: 41000 }, { key: 'fixed-2500', title: 'Bono + $2.500', loads: 17, bonusTotal: 42500 }, { key: 'none', title: 'Sin bono', loads: 11, bonusTotal: 0 }, { key: 'percent-100', title: 'Bono 100%', loads: 6, bonusTotal: 30000 }], totalLoads: 75, withoutBonus: 11, totalBonusGranted: 113500, freeSpinsGranted: 0 } }, history: [] };
+      else if (resource === 'operational_month_totals') body = { loaded: 1500000, withdrawals: 420000 };
       else if (resource === 'assign_bank_account') { body = { assignment_id: uid(999), id: uid(998), bank: 'Banco prueba', holder: 'Prueba Banco', cbu: '0123456789012345678901', alias: 'prueba.banco' }; single = true; }
     } else {
       if (resource === 'messages' && req.method() === 'POST' && chatPlan) {
