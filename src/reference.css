@@ -713,6 +713,90 @@ body:has(.user-login.theme-modern) { background: #07080c; }
 @media (prefers-reduced-motion: reduce) { .user-app.page-home.theme-modern .action-card strong, .user-app.page-home.theme-modern .action-card small { animation: none; } }
 .user-app.page-home.theme-modern .action-card[data-theme-card='deposit'] small { color: #f3e8ff; }
 .user-app.page-home.theme-modern .action-card > svg { width: 18px; height: 18px; color: #eceff3; }
+.user-app.page-home :is(.wheel-progress-card,.wheel-coming-soon) { cursor: default; }
+.user-app.page-home.theme-modern :is(.wheel-progress-card,.wheel-coming-soon):hover { border-color: #a879ff80 !important; background: linear-gradient(110deg, #36145ae0, #201032e8) !important; }
+.user-app.page-home :is(.wheel-progress-card,.wheel-coming-soon):active { transform: none; }
+.user-app.page-home .action-card.wheel-coming-soon small.wheel-coming-soon-label { color: #ffe391; font-weight: 750; }
+.user-app.page-home.theme-modern .wheel-coming-soon small.wheel-coming-soon-label {
+  display: inline-block;
+  max-width: 100%;
+  margin-top: 2px;
+  padding: 4px 9px;
+  border: 1px solid #ffdf83;
+  border-radius: 7px;
+  background: linear-gradient(110deg, #ffc84d 0%, #ffe391 34%, #fff9dc 49%, #ffe391 64%, #ffc84d 100%);
+  background-size: 250% 100%;
+  color: #352006;
+  box-shadow: 0 0 12px #ffc84d44;
+  font-size: clamp(16px, 5vw, 21px);
+  font-weight: 900;
+  line-height: 1.05;
+  text-transform: uppercase;
+  animation: modern-brand-shine 7s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .user-app.page-home.theme-modern .wheel-coming-soon small.wheel-coming-soon-label { animation: none; background-position: 50% 50%; }
+}
+.user-app.page-home.theme-modern .modern-wheel-card { position: relative; min-width: 0; }
+.user-app.page-home.theme-modern .modern-wheel-card .action-card[data-theme-card='wheel'] { padding-right: 53px !important; }
+.user-app.page-home.theme-modern .wheel-rules-button {
+  position: absolute;
+  top: 14px;
+  right: 5px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: #e1c7ff;
+}
+.user-app.page-home.theme-modern .wheel-rules-button:hover { background: #b97aff22; color: #fff; }
+.user-app.page-home.theme-modern .wheel-rules-button:focus-visible,
+.user-app.page-home.theme-modern .wheel-rules-dialog button:focus-visible { outline: 2px solid #e1c7ff; outline-offset: 2px; }
+.user-app.page-home.theme-modern .wheel-rules-dialog {
+  width: min(420px, calc(100% - 28px));
+  max-height: calc(100dvh - 28px);
+  margin: auto;
+  padding: clamp(15px, 5vw, 20px);
+  overflow: auto;
+  border: 1px solid #a879ff;
+  border-radius: 16px;
+  background: #221432;
+  color: #f8f2ff;
+  box-shadow: 0 16px 40px #0008;
+}
+.user-app.page-home.theme-modern .wheel-rules-dialog::backdrop { background: #09060dd6; }
+.user-app.page-home.theme-modern .wheel-rules-dialog h2 { margin: 0 0 7px; color: #fff; font-size: 20px; }
+.user-app.page-home.theme-modern .wheel-rules-dialog p { margin: 0; color: #e3d4ee; font-size: 14px; }
+.user-app.page-home.theme-modern .wheel-rules-dialog ul { display: grid; gap: 9px; margin: 12px 0 16px; padding-left: 18px; color: #e3d4ee; font-size: 14px; line-height: 1.45; }
+.user-app.page-home.theme-modern .wheel-rules-dialog li strong { color: #fff; }
+.user-app.page-home.theme-modern .wheel-rules-dialog button {
+  width: 100%;
+  min-height: 44px;
+  border-color: #bc8bff;
+  background: linear-gradient(110deg, #7735c9, #54218c);
+  color: #fff;
+  font-weight: 750;
+}
+.user-app.page-home.theme-modern .wheel-rules-dialog button:hover { background: linear-gradient(110deg, #8644d8, #632b9d); }
+.user-app.page-home.theme-modern .wheel-progress-copy progress {
+  display: block;
+  width: 100%;
+  height: 7px;
+  margin: 6px 0;
+  appearance: none;
+  border: 0;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #1b0d2d;
+}
+.user-app.page-home.theme-modern .wheel-progress-copy progress::-webkit-progress-bar { background: #1b0d2d; }
+.user-app.page-home.theme-modern .wheel-progress-copy progress::-webkit-progress-value { border-radius: 8px; background: #c084fc; }
+.user-app.page-home.theme-modern .wheel-progress-copy progress::-moz-progress-bar { border-radius: 8px; background: #c084fc; }
+.user-app.page-home.theme-modern .wheel-progress-copy .wheel-progress-note { margin-top: 4px; font-size: 12px; }
 .user-app.page-home.theme-modern .action-card[data-theme-card='games'] strong {
   color: #ffda6b;
   background: linear-gradient(110deg, #ffc83d 0%, #ffe391 32%, #fffbe4 48%, #ffe391 64%, #f3b32e 100%);
@@ -1455,12 +1539,12 @@ body:has(.user-login) { min-height: 100svh; }
 .user-app.page-home:has(.home-link-banner) .action-card strong { font-size: 19px; margin-bottom: 2px; }
 .user-app.page-home:has(.home-link-banner) .action-card small { font-size: 14px; }
 .user-app.page-home .action-card.home-link-banner { grid-column: 1 / -1; }
-.user-app.page-home .action-card[data-theme-card="wheel"] { grid-column: auto; min-height: 0; aspect-ratio: 25 / 8; gap: 7px; padding: 8px; }
-.user-app.page-home .action-card[data-theme-card="wheel"] .icon-circle { width: 34px; height: 34px; }
-.user-app.page-home .action-card[data-theme-card="wheel"] .icon-circle svg { width: 20px; height: 20px; }
-.user-app.page-home .action-card[data-theme-card="wheel"] strong { margin-bottom: 3px; font-size: 16px; }
-.user-app.page-home .action-card[data-theme-card="wheel"] small { font-size: 11px; line-height: 1.15; }
-.user-app.page-home .action-card[data-theme-card="wheel"] > svg { width: 15px; height: 15px; }
+.user-app.page-home:where(:not(.theme-modern)) .action-card[data-theme-card="wheel"] { grid-column: auto; min-height: 0; aspect-ratio: 25 / 8; gap: 7px; padding: 8px; }
+.user-app.page-home:where(:not(.theme-modern)) .action-card[data-theme-card="wheel"] .icon-circle { width: 34px; height: 34px; }
+.user-app.page-home:where(:not(.theme-modern)) .action-card[data-theme-card="wheel"] .icon-circle svg { width: 20px; height: 20px; }
+.user-app.page-home:where(:not(.theme-modern)) .action-card[data-theme-card="wheel"] strong { margin-bottom: 3px; font-size: 16px; }
+.user-app.page-home:where(:not(.theme-modern)) .action-card[data-theme-card="wheel"] small { font-size: 11px; line-height: 1.15; }
+.user-app.page-home:where(:not(.theme-modern)) .action-card[data-theme-card="wheel"] > svg { width: 15px; height: 15px; }
 .user-app.page-home:has(.home-link-banner) .action-card:not(.home-link-banner):not([data-theme-card="wheel"]):not([data-theme-card="bonuses"]):not([data-theme-card="tutorial"]) { min-height: 84px; gap: 8px; padding: 8px 9px; }
 .user-app.page-home:has(.home-link-banner) .action-card:not(.home-link-banner):not([data-theme-card="wheel"]):not([data-theme-card="bonuses"]):not([data-theme-card="tutorial"]) .icon-circle { width: 36px; height: 36px; }
 .user-app.page-home:has(.home-link-banner) .action-card:not(.home-link-banner):not([data-theme-card="wheel"]):not([data-theme-card="bonuses"]):not([data-theme-card="tutorial"]) .icon-circle svg { width: 21px; height: 21px; }

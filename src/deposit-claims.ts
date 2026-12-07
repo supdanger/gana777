@@ -7,7 +7,10 @@ export type DepositClaim = {
   claimed_by: string | null; claimed_name: string | null; claim_token: string | null;
   claimed_at: string | null; credit_started_at: string | null;
 };
-export type QueueDeposit = RequestRow & Partial<DepositClaim>;
+export type QueueDeposit = RequestRow & Partial<DepositClaim> & {
+  source?: 'wheel';
+  wheel_notification_id?: string | null;
+};
 export const queueMessages = [
   'La carga ya fue tomada por otro compañero. Actualizá la bandeja.',
   'La asignación de esta carga cambió. Volvé a abrirla.',
@@ -33,6 +36,16 @@ function queueError(error: { message?: string }) {
   return error;
 }
 
+export function isWheelDeposit(row: RequestRow | null | undefined): row is QueueDeposit & { source: 'wheel' } {
+  return !!row && 'source' in row && row.source === 'wheel';
+}
+
+export async function readPendingDepositWork(signal?: AbortSignal) {
+  const query = supabase!.rpc('count_pending_deposit_work');
+  const { data, error } = await (signal ? query.abortSignal(signal) : query);
+  return !error && Number.isSafeInteger(data) ? data as number : null;
+}
+
 export async function readDepositQueue(filter: DepositQueueFilter, page: number, signal: AbortSignal) {
   const { data, error } = await supabase!.rpc('list_deposit_queue', { p_filter: filter, p_page: page }).abortSignal(signal);
   if (error) throw queueError(error);
@@ -41,13 +54,23 @@ export async function readDepositQueue(filter: DepositQueueFilter, page: number,
   return result;
 }
 
-export async function takeDeposit(id: string): Promise<QueueDeposit> {
+async function operateWheelDeposit(row: Pick<QueueDeposit, 'id' | 'claim_token'>, action: 'take' | 'release' | 'credit') {
+  const { data, error } = await supabase!.rpc('operate_wheel_deposit', {
+    p_spin_id: row.id, p_action: action, p_token: row.claim_token ?? null,
+  });
+  if (error) throw queueError(error);
+  return data;
+}
+
+export async function takeDeposit(id: string, source?: QueueDeposit['source']): Promise<QueueDeposit> {
+  if (source === 'wheel') return await operateWheelDeposit({ id }, 'take') as QueueDeposit;
   const { data, error } = await supabase!.rpc('take_deposit', { p_request_id: id });
   if (error) throw queueError(error);
   return data as QueueDeposit;
 }
 
 export async function releaseDeposit(row: QueueDeposit) {
+  if (isWheelDeposit(row)) { await operateWheelDeposit(row, 'release'); return; }
   const { error } = await supabase!.rpc('release_deposit', { p_request_id: row.id, p_token: row.claim_token });
   if (error) throw queueError(error);
 }
@@ -65,6 +88,7 @@ export async function reviewQueueDeposit(row: QueueDeposit, status: 'approved' |
 }
 
 export async function confirmQueueCredit(row: QueueDeposit) {
+  if (isWheelDeposit(row)) return await operateWheelDeposit(row, 'credit') as { notification_id: string; newly_credited: boolean };
   const { data, error } = await supabase!.rpc('confirm_queue_deposit_credit', { p_request_id: row.id, p_token: row.claim_token });
   if (error) throw queueError(error);
   return data as { notification_id: string; newly_credited: boolean };

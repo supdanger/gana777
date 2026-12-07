@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Copy, Disc, Plus, RefreshCw, Trash2 } from 'lucide-react';
 import { InputError, parseUuid } from '../supabase/functions/_shared/validation';
 import { useAdminRefreshVersion } from './admin-refresh';
 import { useContent } from './content';
 import { date, money, supabase } from './lib';
+import { themeBase } from './portal-theme-design';
 import { wheelAmountLabel, wheelCycleSummary, wheelFaces, wheelLandingRotation, wheelSectorOffset, wheelWaitLabel, type WheelSlice } from './wheel-sequence';
 import './wheel.css';
 
@@ -13,6 +14,17 @@ type PlayerSpin = { id: string; amount: number; status: SpinStatus; created_at: 
 type AdminSpin = PlayerSpin & { user_id: string; username: string; external_user_id: string | null; reserved_by: string | null; total_count: number };
 type WheelState = { can_spin: boolean; next_spin_at: string | null; message: string | null; prizes: WheelPrize[]; spins: PlayerSpin[] };
 type Draft = { key: string; amount: string; slots: string; active: boolean };
+type WheelVisibility = 'off' | 'coming_soon' | 'active';
+const wheelVisibilityOptions = [
+  { mode: 'off', label: 'Apagada' },
+  { mode: 'coming_soon', label: 'Próximamente' },
+  { mode: 'active', label: 'Activa' },
+] as const;
+const wheelVisibilityHelp: Record<WheelVisibility, string> = {
+  off: 'La tarjeta de Ruleta está oculta en el Inicio.',
+  coming_soon: 'La tarjeta dice «Próximamente» en el Inicio. Los giros siguen deshabilitados.',
+  active: 'Los jugadores pueden girar cuando llegan a 100.000 fichas en cargas aprobadas esta semana, sin contar bonos. El acumulado se reinicia los domingos a las 00:00, hora de Buenos Aires.',
+};
 
 const defaultPrizes: WheelPrize[] = [
   { amount: 500, slots: 6, sort_order: 1 },
@@ -27,6 +39,7 @@ const adminStatus: Record<SpinStatus, string> = {
 const wheelErrors = new Set([
   'Tenés que ingresar para girar.',
   'La ruleta es solo para jugadores.',
+  'La ruleta se habilita al cargar 100.000 fichas en la semana, sin contar bonos. El acumulado se reinicia cada domingo.',
   'Ya giraste. El próximo giro se habilita 24 horas después.',
   'La ruleta no tiene premios activos.',
   'La ruleta necesita al menos un premio.',
@@ -38,6 +51,8 @@ const wheelErrors = new Set([
   'No tenés permiso para gestionar la ruleta.',
   'No tenés permiso para cambiar los premios de la ruleta.',
   'No tenés permiso para prender la ruleta.',
+  'No tenés permiso para activar la ruleta.',
+  'No tenés permiso para cambiar la visibilidad de la ruleta.',
   'La ruleta está apagada.',
   'No tenés permiso para acreditar premios de la ruleta.',
   'El premio ya fue acreditado o no existe.',
@@ -56,12 +71,6 @@ function facePick(id: string) {
   let hash = 0;
   for (let index = 0; index < id.length; index += 1) hash = (hash * 33 + id.charCodeAt(index)) >>> 0;
   return hash;
-}
-function sliceFill(prize: WheelSlice, prizes: readonly WheelSlice[]) {
-  const biggest = Math.max(...prizes.map(item => item.amount));
-  if (prize.amount === biggest) return 'url(#wheel-gold)';
-  const index = prizes.filter(item => item.amount !== biggest).findIndex(item => item.amount === prize.amount);
-  return blueFills[(index < 0 ? 0 : index) % blueFills.length];
 }
 function timesLabel(value: number) {
   const rounded = Math.round(value * 10) / 10;
@@ -91,9 +100,14 @@ function parseDrafts(drafts: readonly Draft[]) {
 export function WheelDisc({ prizes, rotation, spinning, onSettled }: {
   prizes: readonly WheelSlice[]; rotation: number; spinning: boolean; onSettled?: () => void;
 }) {
+  const discId = useId();
+  const goldId = `${discId}-gold`;
+  const hubId = `${discId}-hub`;
   const faces = useMemo(() => wheelFaces(prizes), [prizes]);
   const sectors = useMemo(() => {
     if (!faces.length) return [];
+    const biggest = Math.max(...faces);
+    const regularPrizes = prizes.filter(prize => prize.amount !== biggest);
     const sweep = 360 / faces.length;
     return faces.map((amount, index) => {
       const start = -90 - sweep / 2 + index * sweep;
@@ -103,48 +117,52 @@ export function WheelDisc({ prizes, rotation, spinning, onSettled }: {
       const [x1, y1] = polar(164, end);
       const [labelX, labelY] = polar(118, mid);
       const turns = ((mid % 360) + 360) % 360;
+      const gold = amount === biggest;
+      const colorIndex = regularPrizes.findIndex(prize => prize.amount === amount) % blueFills.length;
       return {
         amount, index, sweep, x0, y0, x1, y1, labelX, labelY,
         textRotation: turns > 90 && turns < 270 ? mid + 180 : mid,
         fontSize: sweep >= 20 ? 14 : sweep >= 12 ? 11 : 9,
-        fill: sliceFill({ amount, slots: 1 }, prizes),
+        gold, fill: gold ? `url(#${goldId})` : `var(--wheel-slice-${colorIndex}, ${blueFills[colorIndex]})`,
       };
     });
-  }, [faces, prizes]);
+  }, [faces, goldId, prizes]);
   const label = prizes.map(prize => wheelAmountLabel(prize.amount)).join(', ');
   return <div className="wheel-stage">
     <div className="wheel-glow" />
     <svg viewBox="0 0 400 400" role="img" aria-label={label ? `Ruleta con premios de ${label}` : 'Ruleta sin premios'}>
       <defs>
-        <linearGradient id="wheel-gold" x1="0" y1="0" x2="1" y2="1">
+        <linearGradient id={goldId} x1="0" y1="0" x2="1" y2="1">
           <stop offset="0" stopColor="#fff4c4" /><stop offset="0.5" stopColor="#ffc44d" /><stop offset="1" stopColor="#e09412" />
         </linearGradient>
-        <radialGradient id="wheel-hub" cx="50%" cy="40%" r="65%">
-          <stop offset="0" stopColor="#0a3a62" /><stop offset="1" stopColor="#02111d" />
+        <radialGradient id={hubId} cx="50%" cy="40%" r="65%">
+          <stop offset="0" stopColor="var(--wheel-hub-light, #0a3a62)" /><stop offset="1" stopColor="var(--wheel-hub-dark, #02111d)" />
         </radialGradient>
       </defs>
-      <circle cx="200" cy="200" r="188" fill="#021526" stroke="#0a6eab" strokeWidth="2" />
+      <circle cx="200" cy="200" r="188" fill="var(--wheel-rim-fill, #021526)" stroke="var(--wheel-rim-border, #0a6eab)" strokeWidth="2" />
       <g className={spinning ? 'wheel-rotor is-spinning' : 'wheel-rotor'} style={{ transform: `rotate(${rotation}deg)` }} onTransitionEnd={event => { if (event.propertyName === 'transform') onSettled?.(); }}>
         {sectors.map(sector => sector.sweep >= 359
           ? <circle key={sector.index} cx="200" cy="200" r="164" fill={sector.fill} />
-          : <path key={sector.index} d={`M 200 200 L ${sector.x0} ${sector.y0} A 164 164 0 ${sector.sweep > 180 ? 1 : 0} 1 ${sector.x1} ${sector.y1} Z`} fill={sector.fill} stroke="#001322" strokeWidth="3" />)}
-        {sectors.map(sector => <text key={`label-${sector.index}`} x={sector.labelX} y={sector.labelY} textAnchor="middle" dominantBaseline="middle" fill={sector.fill.startsWith('url') ? '#3a2500' : '#fff'} fontSize={sector.fontSize} fontWeight="800" transform={`rotate(${sector.textRotation} ${sector.labelX} ${sector.labelY})`}>{wheelAmountLabel(sector.amount)}</text>)}
+          : <path key={sector.index} d={`M 200 200 L ${sector.x0} ${sector.y0} A 164 164 0 ${sector.sweep > 180 ? 1 : 0} 1 ${sector.x1} ${sector.y1} Z`} fill={sector.fill} stroke="var(--wheel-sector-border, #001322)" strokeWidth="3" />)}
+        {sectors.map(sector => <text key={`label-${sector.index}`} x={sector.labelX} y={sector.labelY} textAnchor="middle" dominantBaseline="middle" fill={sector.gold ? '#3a2500' : '#fff'} fontSize={sector.fontSize} fontWeight="800" transform={`rotate(${sector.textRotation} ${sector.labelX} ${sector.labelY})`}>{wheelAmountLabel(sector.amount)}</text>)}
         {Array.from({ length: Math.max(faces.length, 1) }, (_, index) => {
           const [x, y] = polar(184, -90 + index * (360 / Math.max(faces.length, 1)));
-          return <circle key={index} cx={x} cy={y} r="4.2" fill={index % 2 ? '#7af0ff' : '#ffd56a'} />;
+          return <circle key={index} cx={x} cy={y} r="4.2" fill={index % 2 ? 'var(--wheel-dot, #7af0ff)' : '#ffd56a'} />;
         })}
       </g>
-      <circle cx="200" cy="200" r="176" fill="none" stroke="#7ad7ff" strokeWidth="3" opacity="0.85" />
-      <circle cx="200" cy="200" r="58" fill="url(#wheel-hub)" stroke="#38e7ff" strokeWidth="4" />
-      <circle cx="200" cy="200" r="46" fill="none" stroke="#0651ff" strokeWidth="1.5" opacity="0.7" />
-      <text x="200" y="194" textAnchor="middle" fill="#9adfff" fontSize="11" fontWeight="800" letterSpacing="1.5">GANA</text>
+      <circle cx="200" cy="200" r="176" fill="none" stroke="var(--wheel-rim-highlight, #7ad7ff)" strokeWidth="3" opacity="0.85" />
+      <circle cx="200" cy="200" r="58" fill={`url(#${hubId})`} stroke="var(--wheel-hub-border, #38e7ff)" strokeWidth="4" />
+      <circle cx="200" cy="200" r="46" fill="none" stroke="var(--wheel-hub-inset, #0651ff)" strokeWidth="1.5" opacity="0.7" />
+      <text x="200" y="194" textAnchor="middle" fill="var(--wheel-hub-label, #9adfff)" fontSize="11" fontWeight="800" letterSpacing="1.5">GANA</text>
       <text x="200" y="216" textAnchor="middle" fill="#fff" fontSize="18" fontWeight="900" fontStyle="italic">777</text>
-      <path d="M200 18 L214 42 L186 42 Z" fill="#7af0ff" stroke="#042033" strokeWidth="2" />
+      <path className="wheel-pointer" d="M200 18 L214 42 L186 42 Z" fill="var(--wheel-pointer-fill, #7af0ff)" stroke="var(--wheel-pointer-border, #042033)" strokeWidth="2" />
     </svg>
   </div>;
 }
 
 export function UserWheel({ demo, userId }: { demo: boolean; userId: string }) {
+  const { settings } = useContent();
+  const modern = themeBase(settings) === 'modern';
   const [prizes, setPrizes] = useState<WheelPrize[]>(demo ? defaultPrizes : []);
   const [spins, setSpins] = useState<PlayerSpin[]>([]);
   const [canSpin, setCanSpin] = useState(demo);
@@ -239,6 +257,7 @@ export function UserWheel({ demo, userId }: { demo: boolean; userId: string }) {
     }
     const result = data as { id?: string; amount: number };
     const amount = Number(result.amount);
+    setCanSpin(false);
     pendingAmount.current = amount;
     const offset = wheelSectorOffset(painted, amount, facePick(result.id ?? ''));
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -260,15 +279,25 @@ export function UserWheel({ demo, userId }: { demo: boolean; userId: string }) {
 
   const ready = demo || canSpin;
   const wait = wheelWaitLabel(nextSpinAt, now);
+  const waiting = !!wait && revealed == null && !spinning;
   const status = spinning ? 'Girando…' : revealed != null ? `Ganaste ${money(revealed)}. Quedó pendiente de acreditación.` : serverMessage || (wait ?? (ready ? 'Disponible ahora' : 'La ruleta no está disponible.'));
   return <section className="wheel-screen" aria-label="Ruleta">
-    <p className="wheel-eyebrow">PREMIO DIARIO</p>
-    {loading ? <p className="wheel-status" role="status">Cargando la ruleta…</p> : <WheelDisc prizes={shown} rotation={rotation} spinning={spinning} onSettled={onSettled} />}
-    <p className={`wheel-status${revealed != null ? ' won' : ''}${wait && revealed == null && !spinning ? ' is-wait' : ''}`} role={wait && revealed == null && !spinning ? 'timer' : 'status'}>{status}</p>
-    {localError && <p className="wheel-error" role="alert">{localError}</p>}
-    <button type="button" className="wheel-spin" disabled={demo || spinning || !canSpin || !shown.length} onClick={() => void spin()}>{spinning ? 'Girando…' : 'Girar'}</button>
-    {demo && <p className="wheel-note">La vista previa no gira la ruleta.</p>}
-    {!!spins.length && <div className="wheel-history">{spins.map(spinRow => <p key={spinRow.id}><strong>{money(spinRow.amount)}</strong><span>{playerStatus[spinRow.status]}</span><small>{date(spinRow.credited_at || spinRow.created_at)}</small></p>)}</div>}
+    <div className="wheel-play">
+      <p className="wheel-eyebrow">PREMIO DIARIO</p>
+      {modern && <h2 className="wheel-title">Ruleta de premios</h2>}
+      {loading ? <p className="wheel-status" role="status">Cargando la ruleta…</p> : <WheelDisc prizes={shown} rotation={rotation} spinning={spinning} onSettled={onSettled} />}
+      {!loading && <p className={`wheel-status${revealed != null ? ' won' : ''}${waiting ? ' is-wait' : ''}`} role={waiting ? 'timer' : 'status'}>{status}</p>}
+      {modern && revealed != null && wait && <p className="wheel-status wheel-next is-wait" role="timer">{wait}</p>}
+      {localError && <p className="wheel-error" role="alert">{localError}</p>}
+      <button type="button" className="wheel-spin" disabled={demo || spinning || !canSpin || !shown.length} onClick={() => void spin()}>
+        {spinning ? 'Girando…' : modern && !canSpin && (wait || revealed != null) ? 'Giro utilizado' : 'Girar'}
+      </button>
+      {demo && <p className="wheel-note">La vista previa no gira la ruleta.</p>}
+    </div>
+    {!!spins.length && <div className="wheel-history">
+      {modern && <h2>Historial de premios</h2>}
+      {spins.map(spinRow => <p key={spinRow.id}><strong>{money(spinRow.amount)}</strong><span data-status={spinRow.status}>{playerStatus[spinRow.status]}</span><small>{date(spinRow.credited_at || spinRow.created_at)}</small></p>)}
+    </div>}
   </section>;
 }
 
@@ -281,7 +310,8 @@ export function WheelAdmin({ demo, busy, action, userId, superAdmin, canEditPriz
   action: (task: () => Promise<void>) => Promise<void>;
 }) {
   const { settings, reloadPromotions } = useContent();
-  const visible = !!settings.wheel_enabled;
+  const visibility = settings.wheel_enabled ? 'active' : settings.wheel_coming_soon ? 'coming_soon' : 'off';
+  const visible = visibility === 'active';
   const adminRefresh = useAdminRefreshVersion();
   const [tab, setTab] = useState<'prizes' | 'credit'>('credit');
   const [drafts, setDrafts] = useState<Draft[]>(recipeDrafts);
@@ -339,13 +369,18 @@ export function WheelAdmin({ demo, busy, action, userId, superAdmin, canEditPriz
       return copy;
     });
   }
-  async function toggleVisible() {
+  async function changeVisibility(mode: WheelVisibility) {
+    if (mode === visibility) return;
+    setNote('');
     await action(async () => {
-      if (demo || !supabase) throw new InputError('La vista previa no prende la ruleta.');
-      const { error } = await supabase.rpc('set_wheel_enabled', { p_enabled: !visible });
+      if (demo || !supabase) throw new InputError('La vista previa no cambia la visibilidad de la ruleta.');
+      let { error } = await supabase.rpc('set_wheel_visibility', { p_mode: mode });
+      if (error?.code === 'PGRST202' || error?.code === '42883') {
+        if (mode === 'coming_soon') throw new InputError('Para usar Próximamente, primero hay que actualizar la base de datos.');
+        ({ error } = await supabase.rpc('set_wheel_enabled', { p_enabled: mode === 'active' }));
+      }
       if (error) throw new InputError(knownWheelError(error.message) || 'No pudimos cambiar la ruleta.');
       reloadPromotions();
-      setNote(visible ? 'La ruleta quedó oculta. Los jugadores ya no la ven.' : 'La ruleta quedó visible para los jugadores.');
     });
   }
   async function save() {
@@ -387,10 +422,12 @@ export function WheelAdmin({ demo, busy, action, userId, superAdmin, canEditPriz
   }
 
   return <section className="referral-admin wheel-admin" aria-labelledby="wheel-admin-title">
-    <div className="referral-heading"><div><h2 id="wheel-admin-title"><Disc size={23} /> Ruleta</h2><p>Un giro cada 24 horas. El premio se acredita a mano, aparte de las cargas.</p></div><button type="button" disabled={busy || loading || demo || !visible} onClick={() => setReload(value => value + 1)}><RefreshCw size={17} />Actualizar</button></div>
+    <div className="referral-heading"><div><h2 id="wheel-admin-title"><Disc size={23} /> Ruleta</h2><p>Un giro cada 24 horas. Los premios nuevos se acreditan desde Cargas y se registran como bonos.</p></div><button type="button" disabled={busy || loading || demo || !visible} onClick={() => setReload(value => value + 1)}><RefreshCw size={17} />Actualizar</button></div>
     <div className="wheel-visibility">
-      <button type="button" role="switch" aria-checked={visible} className={visible ? 'enabled' : ''} disabled={!canEditPrizes || busy} onClick={() => void toggleVisible()}><span />{visible ? 'Prendida para los jugadores' : 'Apagada para los jugadores'}</button>
-      <p>{visible ? 'La ruleta está activa. Los jugadores la ven en el inicio.' : canEditPrizes ? 'Apagada: no se consultan premios ni giros. Activala solo cuando la vayas a usar.' : 'Solo quien edita los premios puede prender la ruleta.'}</p>
+      <div className="wheel-visibility-options" role="group" aria-label="Visibilidad de la Ruleta">
+        {wheelVisibilityOptions.map(({ mode, label }) => <button key={mode} type="button" aria-pressed={visibility === mode} disabled={!canEditPrizes || busy || demo} onClick={() => void changeVisibility(mode)}>{label}</button>)}
+      </div>
+      <p role="status">{wheelVisibilityHelp[visibility]}</p>
     </div>
     {visible && <><div className="referral-filters" role="group" aria-label="Secciones de la ruleta">
       <button type="button" aria-pressed={tab === 'credit'} onClick={() => setTab('credit')}>Acreditación</button>

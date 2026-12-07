@@ -1,6 +1,7 @@
 import { cors, HttpError, json, serverClient } from '../_shared/http.ts';
 import { cloudName, receiptViewUrl, storedReceipt } from '../_shared/cloudinary.ts';
 import { bonusPesos, receiptMedia, telegramAlertText, type TelegramAlert } from '../_shared/telegram-alert.ts';
+import { wheelPrizeImageBase64 } from '../_shared/wheel-prize-image.ts';
 
 type Route = { route: string; chat_id: string | null; enabled: boolean };
 type ReceiptFile = { bytes: Uint8Array; mime: string; field: 'photo' | 'document'; filename: string };
@@ -11,6 +12,10 @@ type Prepared =
 
 const MAX_RECEIPT_BYTES = 8 * 1024 * 1024;
 const receiptPathPattern = /^[0-9a-f-]{36}\/[A-Za-z0-9._-]{1,180}\.(png|jpe?g|webp|pdf)$/i;
+const wheelPrizeFile: ReceiptFile = {
+  bytes: Uint8Array.from(atob(wheelPrizeImageBase64), char => char.charCodeAt(0)),
+  mime: 'image/jpeg', field: 'photo', filename: 'premio-ruleta.jpg',
+};
 
 Deno.serve(async request => {
   if (request.method === 'OPTIONS') return new Response('ok', { headers: cors });
@@ -44,9 +49,7 @@ Deno.serve(async request => {
           let messageId: number | null = null;
           if (!route?.enabled || !route.chat_id) status = 'skipped';
           else {
-            const prepared = alert.event_type === 'deposit' || alert.event_type === 'withdrawal'
-              ? await prepareOperation(service, alert)
-              : { status: 'send' as const, text: telegramAlertText(alert), file: null, fallbackText: null };
+            const prepared = await prepareAlert(service, alert);
             if (prepared.status === 'skip') status = 'skipped';
             else if (prepared.status === 'error') errorCode = prepared.code;
             else {
@@ -78,6 +81,18 @@ Deno.serve(async request => {
     return json({ error: 'No pudimos procesar los avisos de Telegram.' }, 500);
   }
 });
+
+async function prepareAlert(service: ReturnType<typeof serverClient>, alert: TelegramAlert): Promise<Prepared> {
+  if (alert.event_type === 'deposit' || alert.event_type === 'withdrawal') return prepareOperation(service, alert);
+  if (alert.event_type !== 'wheel_prize') return { status: 'send', text: telegramAlertText(alert), file: null, fallbackText: null };
+  const { data: spin, error } = await service.from('wheel_spins')
+    .select('amount,status').eq('id', String(alert.payload.spin_id ?? '')).eq('in_deposit_queue', true).maybeSingle();
+  if (error) return { status: 'error', code: 'wheel_spin_lookup' };
+  if (!spin) return { status: 'skip' };
+  const text = telegramAlertText({ ...alert, payload: { ...alert.payload, amount: spin.amount } },
+    { wheelCredited: spin.status === 'credited' });
+  return { status: 'send', text, file: wheelPrizeFile, fallbackText: text };
+}
 
 async function prepareOperation(service: ReturnType<typeof serverClient>, alert: TelegramAlert): Promise<Prepared> {
   const columns = alert.event_type === 'deposit'

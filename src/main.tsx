@@ -3,9 +3,10 @@ import { createRoot } from 'react-dom/client';
 import type { Session } from '@supabase/supabase-js';
 import { ArrowUpRight, CalendarClock, Check, CheckCircle2, ChevronRight, Clock, Copy, Hash, UserRound, WalletCards, X } from 'lucide-react';
 import { canonicalMoney, percentText, readMoney } from '../supabase/functions/_shared/bonus-rule';
+import { wheelPrizeImageUrl } from '../supabase/functions/_shared/wheel-prize-image';
 import { adminApp, supabase, configError, turnstileSiteKey, REQUEST_COLUMNS, REQUEST_COLUMNS_LEGACY, money, date, statusLabel, type RequestRow, type WithdrawalPart, type Message, type Bank, type BankOperationStatus } from './lib';
 import { DEPOSIT_PAGE_SIZE, depositWindow } from './deposit-page';
-import { depositQueueEnabled, readDepositQueue, takeDeposit, releaseDeposit, reviewQueueDeposit, confirmQueueCredit, ownsDeposit, depositClaimLabel, type QueueDeposit, type DepositQueueFilter } from './deposit-claims';
+import { depositQueueEnabled, readDepositQueue, readPendingDepositWork, takeDeposit, releaseDeposit, reviewQueueDeposit, confirmQueueCredit, ownsDeposit, isWheelDeposit, depositClaimLabel, type QueueDeposit, type DepositQueueFilter } from './deposit-claims';
 import { bonusCounters } from './bonus-counters';
 const BonusCounterAdmin = lazy(() => import('./bonus-counter-admin').then(module => ({ default: module.BonusCounterAdmin })));
 import { loginFailure, readLoginRetryAt, saveLoginRetryAt } from './login-security';
@@ -16,6 +17,7 @@ import { DepositRateLimitError, submitDeposit, receiptUrl } from './receipt';
 import { creditAmounts } from './amounts';
 import { PlayerEntryGate } from './player-entry-gate';
 import { userHistoryWindow } from './user-history';
+import type { WheelProgress } from './wheel-sequence';
 const ApprovedReferralNotice = lazy(() => import('./referrals').then(module => ({ default: module.ApprovedReferralNotice })));
 const ReferralBonusHistory = lazy(() => import('./referrals').then(module => ({ default: module.ReferralBonusHistory })));
 const ReferralRewardsAdmin = lazy(() => import('./referrals').then(module => ({ default: module.ReferralRewardsAdmin })));
@@ -136,6 +138,7 @@ function App() {
   const [exitConfirmationOpen, setExitConfirmationOpen] = useState(false);
   const [wheelEligible, setWheelEligible] = useState(false);
   const [wheelEligibilityReady, setWheelEligibilityReady] = useState(false);
+  const [wheelProgress, setWheelProgress] = useState<{ userId: string; value: WheelProgress } | null>(null);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
@@ -347,6 +350,7 @@ function App() {
   }, [session?.user.id, settings.wheel_enabled, wheelEligibilityReady, wheelEligible]);
   useEffect(() => {
     if (adminApp) return;
+    setWheelProgress(null);
     if (demo) { setWheelEligible(true); setWheelEligibilityReady(true); return; }
     const userId = session?.user.id;
     if (!userId || !settings.wheel_enabled || !supabase) {
@@ -356,10 +360,20 @@ function App() {
     }
     const db = supabase;
     let alive = true;
+    let latest = 0;
     const refresh = async () => {
-      const { data, error } = await db.rpc('player_wheel_eligible');
-      if (!alive) return;
-      if (!error) setWheelEligible(data === true);
+      const request = ++latest;
+      const { data, error } = await db.rpc('player_wheel_progress');
+      if (!alive || request !== latest) return;
+      if (error?.code === 'PGRST202' || error?.code === '42883') {
+        const fallback = await db.rpc('player_wheel_eligible');
+        if (!alive || request !== latest) return;
+        if (!fallback.error) setWheelEligible(fallback.data === true);
+      } else if (!error) {
+        const progress = data as WheelProgress | null;
+        setWheelProgress(progress ? { userId, value: progress } : null);
+        setWheelEligible(progress != null && progress.approved >= progress.goal);
+      }
       setWheelEligibilityReady(true);
     };
     setWheelEligible(false);
@@ -400,17 +414,24 @@ function App() {
       depositTrigger.current?.focus();
     };
   }, [selectedDepositId]);
+  const closeCreditDetails = useCallback(() => {
+    if (isWheelDeposit(approvedDeposit)) {
+      setActiveDeposit(approvedDeposit);
+      setSelectedDepositId(approvedDeposit.id);
+    }
+    setApprovedDeposit(null);
+  }, [approvedDeposit]);
   useEffect(() => {
     if (!approvedDeposit) return;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-    const closeOnEscape = (event: KeyboardEvent) => { if (event.key === 'Escape') setApprovedDeposit(null); };
+    const closeOnEscape = (event: KeyboardEvent) => { if (event.key === 'Escape') closeCreditDetails(); };
     window.addEventListener('keydown', closeOnEscape);
     return () => {
       document.body.style.overflow = previousOverflow;
       window.removeEventListener('keydown', closeOnEscape);
     };
-  }, [approvedDeposit]);
+  }, [approvedDeposit, closeCreditDetails]);
   const selectedReceiptRequest = selectedDepositId ? activeDeposit?.id === selectedDepositId ? activeDeposit : (adminApp && !demo ? depositRows : requests).find(item => item.id === selectedDepositId) : null;
   useEffect(() => {
     setReceiptPreview(null);
@@ -418,7 +439,7 @@ function App() {
     setReceiptPreviewLoading(false);
     if (!selectedDepositId) return;
     const request = selectedReceiptRequest;
-    if (!request) return;
+    if (!request || isWheelDeposit(request)) return;
     if (demo) {
       setReceiptPreview({ url: '/preview-assets/demo-receipt.svg', kind: 'image' });
       return;
@@ -581,7 +602,9 @@ function App() {
           setSharedDeposits(queueEnabled);
           setStaffReady(true);
           const depositScope = queueEnabled ? 'all' : scopedDepositFilter(row?.is_super_admin === true, sacStation);
-          let depositCount = depositScope === 'none'
+          const queueCount = queueEnabled && (row?.is_super_admin || row?.permissions?.deposit) ? await readPendingDepositWork() : null;
+          let depositCount = queueCount !== null ? { count: queueCount, error: null }
+            : depositScope === 'none'
             ? { count: 0, error: null as { message?: string } | null }
             : await (depositScope === 'all'
               ? db.from('request_summaries').select('id', { count: 'exact', head: true }).eq('kind', 'deposit').eq('status', 'pending')
@@ -770,6 +793,11 @@ function App() {
       const scope = kind === 'deposit' && !sharedDeposits ? scopedDepositFilter(staffContext.superAdmin, sacStation) : 'all';
       const setter = kind === 'deposit' ? setPendingDepositCount : setPendingWithdrawalCount;
       if (scope === 'none') { setter(0); return; }
+      if (kind === 'deposit' && sharedDeposits) {
+        const count = await readPendingDepositWork(controller.signal);
+        if (controller.signal.aborted) return;
+        if (count !== null) { setter(count); return; }
+      }
       let query = db.from('request_summaries').select('id', { count: 'exact', head: true }).eq('kind', kind).eq('status', 'pending');
       if (scope !== 'all') query = query.eq('deposit_sac', scope);
       const result = await query.abortSignal(controller.signal);
@@ -1221,13 +1249,15 @@ function App() {
     const items = demo ? demoQueue.slice(pager.from, pager.to + 1) : depositRows;
     const selected = selectedDepositId && activeDeposit?.id === selectedDepositId ? activeDeposit : (demo ? demoDeposits : depositRows).find(request => request.id === selectedDepositId) ?? null;
     const canWorkSelected = !sharedDeposits || !!selected && ownsDeposit(selected, actor);
+    const selectedWheel = isWheelDeposit(selected);
+    const approvedWheel = isWheelDeposit(approvedDeposit);
     async function openDeposit(request: QueueDeposit) {
       await action(async () => {
         const shouldTake = sharedDeposits && request.status === 'pending' && !request.credited_at && (ownsDeposit(request, actor) || !request.claimed_by);
         let row = request;
         if (shouldTake) {
           try {
-            row = demo ? { ...request, claimed_by: actor, claimed_name: 'Vos', claim_token: request.claim_token ?? crypto.randomUUID(), claimed_at: request.claimed_at ?? new Date().toISOString() } : await takeDeposit(request.id);
+            row = demo ? { ...request, claimed_by: actor, claimed_name: 'Vos', claim_token: request.claim_token ?? crypto.randomUUID(), claimed_at: request.claimed_at ?? new Date().toISOString() } : await takeDeposit(request.id, request.source);
           } finally {
             if (!demo && currentSessionId.current === actor) setDepositReload(value => value + 1);
           }
@@ -1322,22 +1352,30 @@ function App() {
         }
         if (currentSessionId.current !== actor) return;
         const creditedAt = new Date().toISOString();
-        setDepositRows(old => old.map(item => item.id === approvedDeposit.id ? { ...item, credited_at: creditedAt } : item));
+        setDepositRows(old => old.map(item => {
+          if (item.id !== approvedDeposit.id) return item;
+          return approvedWheel
+            ? { ...item, status: 'approved', credited_at: creditedAt, wheel_notification_id: result.notification_id }
+            : { ...item, credited_at: creditedAt };
+        }));
         setApprovedDeposit(null);
-        setNotice('Carga acreditada. El aviso quedó guardado para el usuario.');
+        if (approvedWheel && result.newly_credited) setPendingDepositCount(count => Math.max(0, count - 1));
+        const creditedLabel = approvedWheel ? 'Premio de Ruleta acreditado' : 'Carga acreditada';
+        setNotice(`${creditedLabel}. El aviso quedó guardado para el usuario.`);
         if (result.newly_credited) {
           const { data: pushResult, error: pushError } = await db.functions.invoke('send-user-push', { body: { notification_id: result.notification_id } });
-          if (pushError) setNotice('Carga acreditada y aviso visible en la web. No pudimos enviar el push; podés reintentarlo desde esta carga.');
-          else if (pushResult?.no_devices || !pushResult?.sent) setNotice('Carga acreditada y aviso visible en la web. No hay dispositivos conectados para recibir el push.');
-          else setNotice(`Carga acreditada. Push enviado a ${pushResult.sent} dispositivo(s).`);
+          if (pushError) setNotice(`${creditedLabel} y aviso visible en la web. No pudimos enviar el push; podés reintentarlo desde el detalle.`);
+          else if (pushResult?.no_devices || !pushResult?.sent) setNotice(`${creditedLabel} y aviso visible en la web. No hay dispositivos conectados para recibir el push.`);
+          else setNotice(`${creditedLabel}. Push enviado a ${pushResult.sent} dispositivo(s).`);
         }
         setDepositReload(value => value + 1);
       });
     }
-    async function retryCreditPush(requestId: string) {
+    async function retryCreditPush(row: QueueDeposit) {
       await action(async () => {
         if (!supabase) return;
-        const { data, error } = await supabase.functions.invoke('send-user-push', { body: { request_id: requestId } });
+        const body = isWheelDeposit(row) ? { notification_id: row.wheel_notification_id } : { request_id: row.id };
+        const { data, error } = await supabase.functions.invoke('send-user-push', { body });
         if (error) throw error;
         const result = data as { sent?: number; already_sent?: boolean; no_devices?: boolean };
         setNotice(result.already_sent ? 'El aviso push ya se envió.' : result.no_devices ? 'El usuario todavía no activó los avisos en un dispositivo. El aviso está en su cuenta.' : `Aviso enviado a ${result.sent ?? 0} dispositivo(s).`);
@@ -1363,7 +1401,7 @@ function App() {
       {depositReadError ? <div className="alert error" role="alert">{depositReadError}<button type="button" onClick={() => setDepositReload(value => value + 1)}>Reintentar</button></div> : waitingForSac ? null : depositLoading && !items.length ? <p className="empty">Cargando cargas…</p> : !items.length ? <section className="card empty loads-empty"><WalletCards size={34} /><strong>No hay solicitudes de carga</strong><p>{sharedDeposits ? depositFilter === 'available' ? 'No quedan cargas disponibles. En Todas está el historial.' : 'No hay cargas en el historial.' : staffContext.superAdmin || demo ? 'Las nuevas cargas aparecerán en esta lista.' : 'Las cargas de los teléfonos de este SAC aparecerán en esta lista.'}</p></section> : <div className="loads-list">
         {items.map(request => {
           const name = request.user_name || 'Usuario sin nombre';
-          const requestRoute = depositRouteLabel(request, !sharedDeposits && (staffContext.superAdmin || demo));
+          const requestRoute = isWheelDeposit(request) ? 'Premio de Ruleta' : depositRouteLabel(request, !sharedDeposits && (staffContext.superAdmin || demo));
           return <button className="load-request-button" key={request.id} disabled={busy || depositLoading} onClick={event => { depositTrigger.current = event.currentTarget; void openDeposit(request); }} aria-haspopup="dialog">
               <span className="request-avatar" aria-hidden="true">{name.charAt(0).toLocaleUpperCase('es')}</span>
               <span className="request-summary-user"><strong>{name}</strong><small>{date(request.created_at)}</small>{requestRoute ? <small className="request-route">{requestRoute}</small> : null}</span>
@@ -1374,21 +1412,22 @@ function App() {
       </div>}
       {total > 0 && <nav className="loads-pager" aria-label="Páginas de cargas"><button type="button" disabled={pager.current === 0 || depositLoading} onClick={() => { setSelectedDepositId(null); setDepositPage(pager.current - 1); }}>Anterior</button><span>Página {pager.current + 1} de {pager.pages}</span><button type="button" disabled={pager.current + 1 >= pager.pages || depositLoading} onClick={() => { setSelectedDepositId(null); setDepositPage(pager.current + 1); }}>Siguiente</button></nav>}
       {selected && <div className="load-modal-backdrop" role="presentation" onClick={event => { if (event.target === event.currentTarget) dismissDeposit(); }}>
-        <section className="load-modal" role="dialog" aria-modal="true" aria-label="Revisión de solicitud de carga">
+        <section className="load-modal" role="dialog" aria-modal="true" aria-label={selectedWheel ? 'Premio de Ruleta' : 'Revisión de solicitud de carga'}>
           <button className="load-modal-close" aria-label="Cerrar detalle" title={sharedDeposits && ownsDeposit(selected, actor) && selected.status === 'pending' ? 'Devolver a Disponibles' : 'Cerrar'} autoFocus onClick={() => dismissDeposit()}><X /></button>
           <div className="load-modal-summary">
-            <div className="summary-field summary-amount"><span><WalletCards size={16} /> Monto solicitado</span><strong>{money(selected.amount)}</strong></div>
+            <div className="summary-field summary-amount"><span><WalletCards size={16} /> {selectedWheel ? 'Bono ganado' : 'Monto solicitado'}</span><strong>{money(selected.amount)}</strong></div>
             <div className="summary-field"><span><UserRound size={16} /> Nombre del usuario</span><strong>{selectedName}</strong></div>
-            <div className="summary-field"><span><Hash size={16} /> Solicitud</span><strong title={selected.id}>{selected.id.slice(0, 8)}</strong></div>
+            <div className="summary-field"><span><Hash size={16} /> {selectedWheel ? 'Giro' : 'Solicitud'}</span><strong title={selected.id}>{selected.id.slice(0, 8)}</strong></div>
             <div className="summary-field"><span><CalendarClock size={16} /> Fecha y hora</span><strong>{date(selected.created_at)}</strong></div>
             {route ? <div className="summary-field"><span>Cuenta de destino</span><strong>{route}</strong></div> : null}
           <div className="summary-review-meta"><span>Estado <span className={`badge ${selected.status}`}>{selected.credited_at ? 'Acreditada' : statusLabel[selected.status]}</span></span>{selectedBonus && <span>Bono solicitado: <strong>{selectedBonus}</strong></span>}{selected.bonus_load_number && <span>Carga n.º <strong>{selected.bonus_load_number}</strong></span>}{selected.requested_special_bonus_id && !selected.bonus_id && selected.status === 'approved' && <span>Bono especial solicitado; {selected.credited_at ? 'acreditada' : 'aprobada'} sin bono</span>}</div>
           </div>
           {sharedDeposits && <div className="deposit-claim-status" role="status"><strong>{depositClaimLabel(selected, actor)}</strong>{selected.claimed_at && <small>Tomada el {date(selected.claimed_at)}</small>}{canWorkSelected && selected.status === 'pending' && <button type="button" disabled={busy} onClick={() => void releaseSelected()}>Liberar carga</button>}</div>}
-          {sharedDeposits && !demo && <DepositClaimHistory key={selected.id} requestId={selected.id} />}
+          {sharedDeposits && !demo && !selectedWheel && <DepositClaimHistory key={selected.id} requestId={selected.id} />}
           <div className="request-detail">
-            <section className="receipt-viewer" aria-label="Comprobante de transferencia">
+            <section className="receipt-viewer" aria-label={selectedWheel ? 'Imagen del premio' : 'Comprobante de transferencia'}>
               <div className="receipt-canvas" aria-live="polite">
+                {selectedWheel && <img className="wheel-prize-image" src={wheelPrizeImageUrl} alt="Ruleta violeta y dorada" />}
                 {receiptPreviewLoading && <div className="receipt-loading"><span aria-hidden="true" /><p>Cargando comprobante…</p></div>}
                 {receiptPreviewError && <div className="receipt-preview-error"><WalletCards size={30} /><p>{receiptPreviewError}</p></div>}
                 {receiptPreview?.kind === 'image' && <button className="receipt-image-button" aria-label="Abrir comprobante en tamaño completo" disabled={busy} onClick={openFullReceipt}><img src={receiptPreview.url} alt={`Comprobante enviado por ${selectedName}`} referrerPolicy="no-referrer" onError={() => { setReceiptPreview(null); setReceiptPreviewError('No pudimos mostrar este comprobante. Abrilo nuevamente desde la solicitud.'); }} /></button>}
@@ -1403,23 +1442,25 @@ function App() {
             <label><input type="radio" name="special-review-bonus" checked={!reviewGrantBonus} onChange={() => setReviewGrantBonus(false)} /> Acreditar solo el dinero recibido, sin bono</label>
             {(() => { const actual = readMoney(reviewAmount); const min = Number(selected.special_min_amount) || 0; const max = Number(selected.special_max_amount) || 0; return actual !== null && (actual < min || actual > max) ? <p className="alert error">El monto recibido no cumple el rango de {money(min)} a {money(max)}. Elegí «sin bono».</p> : null; })()}
           </div>}
-          {canWorkSelected && selected.status === 'pending' && <div className="load-decision-footer"><button className="approve-load" disabled={busy} onClick={() => void reviewSelected('approved')}>Confirmar carga</button><button className="reject-load" disabled={busy} onClick={() => { if (window.confirm('¿Confirmás que esta carga no se hizo? Esta acción no se puede deshacer.')) void reviewSelected('rejected'); }}>No se cargó</button></div>}
+          {canWorkSelected && selected.status === 'pending' && (selectedWheel
+            ? <div className="load-decision-footer"><button className="approve-load" disabled={busy} onClick={() => { setApprovedDeposit(selected); setCopiedCreditField(null); setSelectedDepositId(null); setActiveDeposit(null); }}>Ver datos para acreditar</button></div>
+            : <div className="load-decision-footer"><button className="approve-load" disabled={busy} onClick={() => void reviewSelected('approved')}>Confirmar carga</button><button className="reject-load" disabled={busy} onClick={() => { if (window.confirm('¿Confirmás que esta carga no se hizo? Esta acción no se puede deshacer.')) void reviewSelected('rejected'); }}>No se cargó</button></div>)}
           {!sharedDeposits && canWorkSelected && selected.status === 'approved' && !selected.credited_at && <div className="load-decision-footer"><button className="approve-load" disabled={busy} onClick={() => { setApprovedDeposit(selected); setSelectedDepositId(null); }}>Ver datos para acreditar</button></div>}
-          {selected.credited_at && <div className="load-decision-footer"><button className="approve-load" disabled={busy} onClick={() => void retryCreditPush(selected.id)}>Comprobar o reenviar aviso</button></div>}
+          {selected.credited_at && (!selectedWheel || selected.wheel_notification_id) && <div className="load-decision-footer"><button className="approve-load" disabled={busy} onClick={() => void retryCreditPush(selected)}>Comprobar o reenviar aviso</button></div>}
         </section>
       </div>}
-      {approvedDeposit && <div className="load-modal-backdrop" role="presentation" onClick={event => { if (event.target === event.currentTarget) setApprovedDeposit(null); }}>
+      {approvedDeposit && <div className="load-modal-backdrop" role="presentation" onClick={event => { if (event.target === event.currentTarget) closeCreditDetails(); }}>
         <section className="credit-ready-modal" role="dialog" aria-modal="true" aria-labelledby="credit-ready-title">
-          <button className="load-modal-close" aria-label="Cerrar datos de acreditación" autoFocus onClick={() => setApprovedDeposit(null)}><X /></button>
-          <div className="credit-ready-heading"><CheckCircle2 aria-hidden="true" /><span className="eyebrow">CARGA ACEPTADA</span><h2 id="credit-ready-title">Datos listos para acreditar</h2><p>Copiá estos valores y pegalos en la plataforma.</p></div>
+          <button className="load-modal-close" aria-label="Cerrar datos de acreditación" autoFocus onClick={closeCreditDetails}><X /></button>
+          <div className="credit-ready-heading"><CheckCircle2 aria-hidden="true" /><span className="eyebrow">{approvedWheel ? 'PREMIO DE RULETA' : 'CARGA ACEPTADA'}</span><h2 id="credit-ready-title">Datos listos para acreditar</h2><p>Copiá estos valores y pegalos en la plataforma.</p></div>
           <div className="credit-copy-field"><span>Nombre de usuario</span><div><strong>{approvedName}</strong><button aria-label="Copiar nombre de usuario" onClick={() => void copyCreditValue(approvedName, 'user')}>{copiedCreditField === 'user' ? <><Check size={17} /> Copiado</> : <><Copy size={17} /> Copiar</>}</button></div></div>
-          <div className="credit-breakdown">
+          {!approvedWheel && <div className="credit-breakdown">
             <div><span>Carga recibida</span><strong>{money(approvedDeposit.amount)}</strong></div>
             <div><span>{approvedBonus ? approvedDeposit.bonus_reward_type === 'free_spins' ? `Premio externo · ${approvedBonus}` : `Bono ${approvedBonus}` : 'Sin bono'}</span><strong>{approvedBonus && approvedDeposit.bonus_reward_type === 'free_spins' ? 'Giros gratis' : credit.bonus > 0 ? `+${money(credit.bonus)}` : 'Sin bono'}</strong></div>
-          </div>
+          </div>}
           <div className="credit-copy-field credit-total"><span>Total a acreditar</span><div><strong>{money(credit.total)}</strong><button aria-label="Copiar total a acreditar" onClick={() => void copyCreditValue(credit.copyValue, 'amount')}>{copiedCreditField === 'amount' ? <><Check size={17} /> Copiado</> : <><Copy size={17} /> Copiar monto</>}</button></div><small>Se copiará {credit.copyValue}, listo para pegar.</small></div>
-          {!demo && <ApprovedReferralNotice requestId={approvedDeposit.id} />}
-          <div className="credit-confirm-actions"><button className="credit-done" disabled={busy} onClick={() => void confirmCredit()}>Ya acredité el total</button><button type="button" disabled={busy} onClick={() => setApprovedDeposit(null)}>Cerrar sin confirmar</button></div>
+          {!demo && !approvedWheel && <ApprovedReferralNotice requestId={approvedDeposit.id} />}
+          <div className="credit-confirm-actions"><button className="credit-done" disabled={busy} onClick={() => void confirmCredit()}>Ya acredité el total</button><button type="button" disabled={busy} onClick={closeCreditDetails}>Cerrar sin confirmar</button></div>
         </section>
       </div>}
     </section>;
@@ -1443,7 +1484,7 @@ function App() {
       {(adminApp || (page !== 'deposit' && page !== 'withdrawal')) && feedback}
       {!adminApp && page === 'profile' && <UserProfile name={name} busy={busy} logout={() => void logout()} />}
       {!adminApp && !demo && session && <PlayerNotifications key={session.user.id} userId={session.user.id} settingsPage={page === 'home' || page === 'profile' ? page : null} onOpenChat={() => navigate('chat')} onOpenWheel={() => navigate('wheel')} />}
-      {page === 'home' && (adminApp ? <AdminOverview counts={pendingCounts} permissions={demo ? allStaffPermissions : staffContext.permissions} superAdmin={demo || staffContext.superAdmin} navigate={navigate} note={!sharedDeposits && !demo && !staffContext.superAdmin && !sacStation ? <p className="shift-note">Elegí el SAC de esta computadora en Cargas para ver sus pendientes.</p> : null} bonuses={bonusBoard()} leaderboard={<DepositLeaderboard demo={demo} requests={requests} reloadKey={leaderboardReload + (adminLiveVersions.home ?? 0)} />} /> : <UserHome name={name} navigate={navigate} onClaimSpecialBonus={id => { setSelectedBonusId(id); navigate('deposit'); }} onOpenChat={() => setChatBubbleOpen(true)} whatsappUrl={demo ? undefined : playerWhatsAppUrl} username={demo ? null : playerUsername} casinoUrl={demo ? null : playerCasinoUrl} demo={demo} userId={demo ? '' : userId} wheelEligible={demo || wheelEligible} />)}
+      {page === 'home' && (adminApp ? <AdminOverview counts={pendingCounts} permissions={demo ? allStaffPermissions : staffContext.permissions} superAdmin={demo || staffContext.superAdmin} navigate={navigate} note={!sharedDeposits && !demo && !staffContext.superAdmin && !sacStation ? <p className="shift-note">Elegí el SAC de esta computadora en Cargas para ver sus pendientes.</p> : null} bonuses={bonusBoard()} leaderboard={<DepositLeaderboard demo={demo} requests={requests} reloadKey={leaderboardReload + (adminLiveVersions.home ?? 0)} />} /> : <UserHome name={name} navigate={navigate} onClaimSpecialBonus={id => { setSelectedBonusId(id); navigate('deposit'); }} onOpenChat={() => setChatBubbleOpen(true)} whatsappUrl={demo ? undefined : playerWhatsAppUrl} username={demo ? null : playerUsername} casinoUrl={demo ? null : playerCasinoUrl} demo={demo} userId={demo ? '' : userId} wheelEligible={demo || wheelEligible} wheelProgress={wheelProgress?.userId === userId ? wheelProgress.value : null} />)}
       {!adminApp && page === 'bonuses' && <PlayerBonuses demo={demo} onClaim={id => { setSelectedBonusId(id); navigate('deposit'); }} />}
       {!adminApp && page === 'profile' && <>{history('deposit')}{history('withdrawal')}<ReferralBonusHistory userId={userId} demo={demo} /></>}
       {(page === 'deposit' || page === 'withdrawal') && !adminApp && <RequestForm key={`${page}:${selectedBonusId}`} pauseRevision={withdrawalPauseRevision} kind={page} requests={requests.filter(r => r.user_id === userId)} bank={bank} bankOperation={bankOperation} retryAt={page === 'deposit' ? depositRetryAt : 0} initialBonusId={page === 'deposit' ? selectedBonusId : ''} busy={busy} demo={demo} feedback={feedback} onSubmit={submitRequest} onCopy={(text, label) => void action(async () => { await navigator.clipboard.writeText(text); setNotice(`${label} copiado.`); })} submissionError={error} onBrowseBonuses={() => navigate('bonuses')} onOpenWithdrawalHistory={() => { setUserHistoryOpen(old => ({ ...old, withdrawal: true })); setProfileHistoryTarget('withdrawal'); navigate('profile'); }} />}

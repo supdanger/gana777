@@ -62,3 +62,16 @@ test('un conflicto de toma no se convierte en una asignación local ni habilita 
   assert.equal(api.depositClaimLabel({status:'pending',claimed_by:null},'a'),'Disponible');
   assert.equal(api.depositClaimLabel({status:'pending',claimed_by:'b',claimed_name:'Bea',claim_token:'t'},'a'),'En atención por Bea');
 });
+
+test('un premio en Cargas usa el identificador del giro y la toma de Ruleta', async () => {
+  const api = moduleWith(() => ({ data: {} }));
+  const prize = { id: 'giro', source: 'wheel', claim_token: 'token-del-giro' };
+  await api.takeDeposit(prize.id, prize.source);
+  await api.releaseDeposit(prize);
+  await api.confirmQueueCredit(prize);
+  assert.deepEqual(api.calls.map(call => [call.name, call.args.p_spin_id, call.args.p_action, call.args.p_token]), [
+    ['operate_wheel_deposit', 'giro', 'take', null],
+    ['operate_wheel_deposit', 'giro', 'release', 'token-del-giro'],
+    ['operate_wheel_deposit', 'giro', 'credit', 'token-del-giro'],
+  ]);
+});

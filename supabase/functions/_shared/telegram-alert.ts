@@ -1,7 +1,7 @@
 export type TelegramAlert = {
   id: string;
   route: string;
-  event_type: 'deposit' | 'withdrawal' | 'shift_start' | 'shift_end';
+  event_type: 'deposit' | 'withdrawal' | 'shift_start' | 'shift_end' | 'wheel_prize';
   payload: Record<string, unknown>;
   attempts: number;
 };
@@ -9,6 +9,7 @@ export type TelegramAlert = {
 export type TelegramNotice = {
   bonus?: number | null;
   receiptUnavailable?: boolean;
+  wheelCredited?: boolean;
 };
 
 const amount = (value: unknown) => `$${new Intl.NumberFormat('es-AR', { maximumFractionDigits: 2 }).format(Number(value) || 0)}`;
@@ -42,6 +43,17 @@ export function telegramAlertText(alert: TelegramAlert, notice: TelegramNotice =
   }
   if (alert.event_type === 'withdrawal') {
     return ['💸 <b>RETIRO PENDIENTE</b>', '━━━━━━━━━━━━━━', field('👤', 'Usuario', label(data.user_name)), field('💰', 'Monto', `<b>${amount(data.amount)}</b>`), '', '⚠️ Revisar y procesar desde el panel.'].join('\n');
+  }
+  if (alert.event_type === 'wheel_prize') {
+    return [
+      '🎡 <b>PREMIO DE RULETA</b>',
+      '━━━━━━━━━━━━━━',
+      field('👤', 'Usuario', label(data.user_name)),
+      field('🎁', 'Bono ganado', `<b>${amount(data.amount)}</b>`),
+      field('🔖', 'Giro', label(String(data.spin_id ?? '').slice(0, 8))),
+      '',
+      notice.wheelCredited ? 'Ya acreditado en Cargas.' : 'Tomá el premio en Cargas antes de acreditarlo.',
+    ].join('\n');
   }
   const lines = ['💰 <b>CARGA PENDIENTE</b>', '━━━━━━━━━━━━━━'];
   if (Number.isInteger(data.sac)) lines.push(field('🏢', 'SAC', String(data.sac)));

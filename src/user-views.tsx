@@ -10,7 +10,7 @@ import { HomeBonusCarousel } from './special-bonus-carousel';
 import { asBonusRule, bonusEnabled, moneyInputMaxLength, moneyInputPattern, percentText, readMoney } from '../supabase/functions/_shared/bonus-rule';
 import { creditAmounts } from './amounts';
 import { date, money, supabase, type Bank, type BankOperationStatus, type RequestRow, type Message } from './lib';
-import { wheelWaitLabel } from './wheel-sequence';
+import { wheelWaitLabel, type WheelProgress } from './wheel-sequence';
 import { ContactAnimation } from './contact-animation';
 import { safeHttpsLink } from './security';
 import { compressReceipt, readableFileSize } from './image-compression';
@@ -48,7 +48,7 @@ function playerGreeting() {
   const hour = Number(greetingHourFormatter.format(new Date()));
   return hour >= 6 && hour < 12 ? 'Buenos días' : hour >= 12 && hour < 20 ? 'Buenas tardes' : 'Buenas noches';
 }
-export function UserHome({ name, navigate, onClaimSpecialBonus, onOpenChat, whatsappUrl, username, casinoUrl, demo = false, userId = '', wheelEligible = false }: { name: string; navigate: (page: Page) => void; onClaimSpecialBonus: (id: string) => void; onOpenChat: () => void; whatsappUrl?: string | null; username?: string | null; casinoUrl?: string | null; demo?: boolean; userId?: string; wheelEligible?: boolean }) {
+export function UserHome({ name, navigate, onClaimSpecialBonus, onOpenChat, whatsappUrl, username, casinoUrl, demo = false, userId = '', wheelEligible = false, wheelProgress = null }: { name: string; navigate: (page: Page) => void; onClaimSpecialBonus: (id: string) => void; onOpenChat: () => void; whatsappUrl?: string | null; username?: string | null; casinoUrl?: string | null; demo?: boolean; userId?: string; wheelEligible?: boolean; wheelProgress?: WheelProgress | null }) {
   const { settings, contactAnimations } = useContent();
   const tutorial = useHomeTutorial(userId, demo, settings.home_tutorial_first_login_enabled !== false);
   const bannerUrl = homeBannerLink(settings, casinoUrl);
@@ -133,7 +133,18 @@ export function UserHome({ name, navigate, onClaimSpecialBonus, onOpenChat, what
     { name: 'Instagram', url: safeHttpsLink(settings.instagram_url, ['instagram.com', 'www.instagram.com']), mark: <InstagramMark />, className: 'instagram', animation: contactAnimations.instagram, visible: settings.show_instagram },
   ].filter(contact => contact.visible);
   if (modern) return <>
-    <ModernHomeBody name={name} gamesUrl={gamesUrl} onDeposit={() => navigate('deposit')} onWithdraw={() => navigate('withdrawal')} onBonuses={() => navigate('bonuses')} onChat={onOpenChat} />
+    <ModernHomeBody
+      name={name}
+      gamesUrl={gamesUrl}
+      onDeposit={() => navigate('deposit')}
+      onWithdraw={() => navigate('withdrawal')}
+      onBonuses={() => navigate('bonuses')}
+      wheel={settings.wheel_coming_soon ? { comingSoon: true } : settings.wheel_enabled ? (
+        wheelEligible ? { countdown: wheelWait, onClick: () => navigate('wheel') }
+          : wheelProgress ? { progress: wheelProgress } : undefined
+      ) : undefined}
+      onChat={onOpenChat}
+    />
     <HomeTutorial open={tutorial.open} required={tutorial.required} onClose={tutorial.close} onFinish={tutorial.finish} />
   </>;
   return <>
@@ -149,7 +160,10 @@ export function UserHome({ name, navigate, onClaimSpecialBonus, onOpenChat, what
         { id: 'tutorial', title: 'Tutorial', description: 'Aprendé a usar la app', Icon: BookOpen },
         { id: 'chat', title: 'Chat', description: 'Escribí a soporte', Icon: MessageCircle },
         { id: 'wheel', title: 'Ruleta', description: 'Girás una vez por día', Icon: Disc },
-      ] as const).filter(action => (action.id !== 'wheel' || settings.wheel_enabled && wheelEligible) && (action.id !== 'tutorial' || settings.home_tutorial_enabled !== false)).map(({ id, title, description, Icon }) => {
+      ] as const).filter(action => (action.id !== 'wheel' || settings.wheel_coming_soon || settings.wheel_enabled && wheelEligible) && (action.id !== 'tutorial' || settings.home_tutorial_enabled !== false)).map(({ id, title, description, Icon }) => {
+        if (id === 'wheel' && settings.wheel_coming_soon) return <div className="action-card wheel-coming-soon" data-theme-card={id} key={id}>
+          <span className="icon-circle"><Icon aria-hidden="true" /></span><span><strong>{title}</strong><small className="wheel-coming-soon-label">Próximamente</small></span>
+        </div>;
         const detail = id === 'wheel' && wheelWait ? wheelWait : description;
         const cardImagePath = isImageCardSlot(id) ? settings.portal_theme_designs?.[settings.portal_theme]?.[`${id}Path`] : null;
         return <button className="action-card" data-theme-card={id} key={id} aria-label={id === 'tutorial' ? 'Abrir tutorial de la app' : title} onClick={() => id === 'tutorial' ? tutorial.show() : id === 'chat' ? onOpenChat() : navigate(id)}>{cardImagePath ? <><StorageImage path={cardImagePath} alt="" className="action-card-image" />{id === 'wheel' && wheelWaitClock && <span className="wheel-image-countdown" role="timer">{wheelWaitClock}</span>}</> : <><span className="icon-circle"><Icon /></span><span><strong>{title}</strong><small className={id === 'wheel' && wheelWait ? 'wheel-home-wait' : undefined} role={id === 'wheel' && wheelWait ? 'timer' : undefined}>{detail}</small></span><ChevronRight /></>}</button>;

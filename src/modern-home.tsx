@@ -1,6 +1,10 @@
-import type { ReactNode } from 'react';
-import { ChevronRight, UserRound } from 'lucide-react';
+import { useId, useRef, type ReactNode } from 'react';
+import { ChevronRight, Info, UserRound } from 'lucide-react';
 import modernPanda from './assets/panda-inicio-navideno.webp';
+import type { WheelProgress } from './wheel-sequence';
+
+const fichas = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 2 });
+type ModernWheel = { countdown?: string | null; onClick?: () => void; progress?: WheelProgress; comingSoon?: boolean };
 
 export function ModernBrand() {
   return <span className="brand modern-brand">Gana777bet.com</span>;
@@ -40,6 +44,13 @@ function GiftIcon() {
     <path d="M21 68v39a9 9 0 0 0 9 9h68a9 9 0 0 0 9-9V68M64 44v72" />
   </svg>;
 }
+function WheelIcon() {
+  return <svg viewBox="0 0 128 128" fill="none" stroke="currentColor" strokeWidth="8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <circle cx="64" cy="68" r="48" />
+    <path d="M64 19v7m-6-15 6 8 6-8M30 34l26 26m16 0 26-26M16 68h37m22 0h37M30 102l26-26m16 0 26 26M64 79v37" />
+    <circle cx="64" cy="68" r="11" />
+  </svg>;
+}
 function HeadsetIcon() {
   return <svg viewBox="0 0 128 128" fill="none" stroke="currentColor" strokeWidth="8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     <path d="M22 43a43 43 0 0 1 84 0M24 42H17A10 10 0 0 0 7 52v16a10 10 0 0 0 10 10h13M104 42h7a10 10 0 0 1 10 10v16a10 10 0 0 1-10 10H98" />
@@ -48,18 +59,60 @@ function HeadsetIcon() {
   </svg>;
 }
 
-function ModernCard({ id, title, description, icon, href, onClick }: { id: string; title: string; description: string; icon: ReactNode; href?: string | null; onClick?: () => void }) {
-  const body = <><span className="icon-circle">{icon}</span><span><strong>{title}</strong><small>{description}</small></span><ChevronRight aria-hidden="true" /></>;
+function ModernCard({ id, title, description, icon, href, onClick, countdown }: { id: string; title: string; description: string; icon: ReactNode; href?: string | null; onClick?: () => void; countdown?: string | null }) {
+  const body = <><span className="icon-circle">{icon}</span><span><strong>{title}</strong><small className={countdown ? 'wheel-home-wait' : undefined} role={countdown ? 'timer' : undefined}>{countdown || description}</small></span><ChevronRight aria-hidden="true" /></>;
   if (href) return <a className="action-card" data-theme-card={id} href={href} target="_blank" rel="noopener noreferrer">{body}</a>;
   return <button className="action-card" data-theme-card={id} type="button" onClick={onClick}>{body}</button>;
 }
 
-export function ModernHomeBody({ name, gamesUrl = null, onDeposit, onWithdraw, onBonuses, onChat }: {
+function LockedWheelCard({ approved, goal }: WheelProgress) {
+  return <div className="action-card wheel-progress-card" data-theme-card="wheel">
+    <span className="icon-circle"><WheelIcon /></span>
+    <span className="wheel-progress-copy">
+      <strong>Ruleta</strong>
+      <small>{fichas.format(approved)} de {fichas.format(goal)} fichas</small>
+      <progress value={approved} max={goal} aria-label="Fichas aprobadas esta semana para la Ruleta" />
+      <small>Te faltan {fichas.format(goal - approved)} fichas</small>
+      <small className="wheel-progress-note">Sin bonos · Reinicia el domingo</small>
+    </span>
+  </div>;
+}
+
+function ModernWheelCard({ countdown, onClick, progress, comingSoon }: ModernWheel) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
+
+  return <div className="modern-wheel-card">
+    {comingSoon ? <div className="action-card wheel-coming-soon" data-theme-card="wheel">
+      <span className="icon-circle"><WheelIcon /></span>
+      <span><strong>Ruleta</strong><small className="wheel-coming-soon-label">Próximamente</small></span>
+    </div> : progress
+      ? <LockedWheelCard {...progress} />
+      : <ModernCard id="wheel" title="Ruleta" description="Girá por tu premio diario" icon={<WheelIcon />} onClick={onClick} countdown={countdown} />}
+    <button type="button" className="wheel-rules-button" aria-label="Ver reglas de la Ruleta" aria-haspopup="dialog" onClick={() => dialog.current?.showModal()}>
+      <Info size={21} aria-hidden="true" />
+    </button>
+    <dialog ref={dialog} className="wheel-rules-dialog" aria-labelledby={titleId}>
+      <h2 id={titleId}>Reglas de la Ruleta semanal</h2>
+      <p>La Ruleta es un plus para quienes suelen cargar más.</p>
+      <ul>
+        <li><strong>Desbloqueo semanal.</strong> Alcanzá 100.000 fichas en cargas aprobadas durante la semana, sin contar los bonos.</li>
+        <li><strong>Acceso hasta el domingo.</strong> Al completar la meta, la Ruleta queda habilitada por el resto de la semana. El domingo a las 00:00, hora de Buenos Aires, la meta vuelve a cero.</li>
+        <li><strong>Giros gratis.</strong> Tenés un solo giro disponible a la vez. Al cierre de la semana, se pierde cualquier giro que haya quedado sin usar.</li>
+        <li><strong>Cuándo podés volver a girar.</strong> Como en los retiros, la espera dura 24 horas. En la Ruleta se cuenta desde el momento en que girás.</li>
+      </ul>
+      <form method="dialog"><button type="submit">Entendido</button></form>
+    </dialog>
+  </div>;
+}
+
+export function ModernHomeBody({ name, gamesUrl = null, onDeposit, onWithdraw, onBonuses, wheel, onChat }: {
   name: string;
   gamesUrl?: string | null;
   onDeposit?: () => void;
   onWithdraw?: () => void;
   onBonuses?: () => void;
+  wheel?: ModernWheel;
   onChat?: () => void;
 }) {
   return <>
@@ -73,6 +126,7 @@ export function ModernHomeBody({ name, gamesUrl = null, onDeposit, onWithdraw, o
       <ModernCard id="deposit" title="Cargar saldo" description="Agregá dinero para jugar" icon={<WalletPlusIcon />} onClick={onDeposit} />
       <ModernCard id="withdrawal" title="Retirar dinero" description="Pedí un retiro a tu cuenta" icon={<BankIcon />} onClick={onWithdraw} />
       <ModernCard id="bonuses" title="Bonos disponibles" description="Consultá los bonos para tu carga" icon={<GiftIcon />} onClick={onBonuses} />
+      {wheel && <ModernWheelCard {...wheel} />}
       <ModernCard id="chat" title="Chat de soporte" description="Escribinos si necesitás ayuda" icon={<HeadsetIcon />} onClick={onChat} />
     </div>
     <p className="modern-home-legal">Gana777bet.com · Solo mayores de 18 años</p>

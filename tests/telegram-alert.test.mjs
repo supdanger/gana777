@@ -43,3 +43,15 @@ test('el aviso de cierre informa el operador y el SAC', () => {
   assert.equal(message, ['🔔 <b>TURNO FINALIZÓ</b>', '━━━━━━━━━━━━━━', '👤 <b>Operador:</b> Ana', '🏢 <b>SAC:</b> 3'].join('\n'));
   assert.equal(message.includes('Teléfonos'), false);
 });
+
+test('el premio de Ruleta informa el bono y la referencia del giro', () => {
+  const alert = { id: 'w', route: 'deposits_all', event_type: 'wheel_prize', attempts: 1,
+    payload: { spin_id: '12345678-aaaa-bbbb-cccc-123456789012', amount: 2500, user_name: 'Ana <en juego>' } };
+  const pending = telegramAlertText(alert);
+  assert.match(pending, /PREMIO DE RULETA/);
+  assert.match(pending, /Ana &lt;en juego&gt;/);
+  assert.match(pending, /Bono ganado:<\/b> <b>\$2\.500<\/b>/);
+  assert.match(pending, /Giro:<\/b> 12345678/);
+  assert.match(pending, /Tomá el premio en Cargas/);
+  assert.match(telegramAlertText(alert, { wheelCredited: true }), /Ya acreditado en Cargas/);
+});

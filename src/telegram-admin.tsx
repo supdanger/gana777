@@ -88,13 +88,14 @@ export function TelegramAdmin({ demo }: { demo: boolean }) {
       if (!item) return null;
       return <article className="card telegram-route" key={route}>
         <div className="telegram-route-heading"><BellRing size={20} /><div><h2>{title}</h2><small>{item.enabled ? 'Activo' : 'Pausado'}</small></div></div>
+        {route === 'deposits_all' && <p>Este grupo también recibe los premios de Ruleta pendientes de acreditar.</p>}
         <label>ID del grupo<input inputMode="numeric" autoComplete="off" value={item.chat_id ?? ''} placeholder="Ej.: -1001234567890" disabled={busy === route || demo} onChange={event => change(route, { chat_id: event.target.value })} /></label>
         <label className="telegram-route-toggle"><input type="checkbox" checked={item.enabled} disabled={busy === route || demo} onChange={event => change(route, { enabled: event.target.checked })} /> Enviar avisos a este grupo</label>
         <div className="telegram-route-actions"><button type="button" disabled={busy === route || demo} onClick={() => void save(item)}>Guardar</button><button type="button" disabled={busy === route || demo || !item.chat_id || item.chat_id !== savedChatIds[route]} onClick={() => void test(route)}><Send size={15} /> Enviar prueba</button></div>
       </article>;
     })}</div>
     <section className="card telegram-history"><div className="telegram-history-heading"><h2>Últimos avisos</h2><button type="button" disabled={!!busy || demo} onClick={() => void refresh()}>Actualizar</button></div><p>Los fallidos se reintentan automáticamente. Revisá los que indiquen «Requiere revisión».</p>
-      {!alerts.length ? <p>Todavía no hay avisos registrados.</p> : <div className="telegram-history-list">{alerts.map(item => <div key={item.id}><strong>{names[item.route] ?? item.route}</strong><span>{statusLabels[item.status] ?? item.status}</span><small>{new Date(item.created_at).toLocaleString('es-AR')} · {item.attempts} intento(s){item.last_error ? ` · ${item.last_error}` : ''}</small>{(item.status === 'failed' || item.status === 'dead') && <button type="button" disabled={!!busy || demo} onClick={() => void retry(item.id)}>Reintentar</button>}</div>)}</div>}
+      {!alerts.length ? <p>Todavía no hay avisos registrados.</p> : <div className="telegram-history-list">{alerts.map(item => <div key={item.id}><strong>{names[item.route] ?? item.route}{item.event_type === 'wheel_prize' ? ' · Premio de Ruleta' : ''}</strong><span>{statusLabels[item.status] ?? item.status}</span><small>{new Date(item.created_at).toLocaleString('es-AR')} · {item.attempts} intento(s){item.last_error ? ` · ${item.last_error}` : ''}</small>{(item.status === 'failed' || item.status === 'dead') && <button type="button" disabled={!!busy || demo} onClick={() => void retry(item.id)}>Reintentar</button>}</div>)}</div>}
     </section>
   </section>;
 }

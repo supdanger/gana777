@@ -19,6 +19,77 @@
 .wheel-history strong { font-size: 16px; }
 .wheel-history span, .wheel-history small { color: #9cb9e6; font-size: 12px; }
 .wheel-history small { grid-column: 1 / -1; }
+
+.user-app.theme-modern.page-wheel {
+  --wheel-lavender: #d2b4ff;
+  --wheel-gold: #ffe391;
+  --wheel-muted: #c8bdd5;
+}
+.user-app.theme-modern.page-wheel .back-button {
+  border-color: #a879ff80;
+  background: #25143b;
+  color: #f4e7ff;
+}
+.user-app.theme-modern.page-wheel .back-button:hover { border-color: #bc8bff; background: #35234c; }
+.theme-modern .wheel-play {
+  padding: 17px 14px 14px;
+  border: 1px solid #a879ff80;
+  border-radius: 18px;
+  background: radial-gradient(ellipse at 50% 44%, #51258c70, transparent 62%), linear-gradient(115deg, #25123c, #160d24 73%);
+  text-align: center;
+}
+.theme-modern .wheel-title { margin: 1px 0 0; color: #fff; font-size: clamp(23px, 6vw, 28px); line-height: 1.2; font-weight: 850; letter-spacing: -.7px; }
+.user-app.theme-modern .wheel-eyebrow { margin: 0; color: var(--wheel-lavender); }
+.theme-modern .wheel-stage {
+  --wheel-slice-0: #3a1d62;
+  --wheel-slice-1: #612d9c;
+  --wheel-slice-2: #8145c2;
+  --wheel-slice-3: #542c81;
+  --wheel-slice-4: #703aa8;
+  --wheel-sector-border: #271239;
+  --wheel-rim-fill: #241436;
+  --wheel-rim-border: #c99bff;
+  --wheel-rim-highlight: #b080ed;
+  --wheel-hub-light: #442562;
+  --wheel-hub-dark: #190e29;
+  --wheel-hub-border: #c99bff;
+  --wheel-hub-inset: #8351bb;
+  --wheel-hub-label: var(--wheel-lavender);
+  --wheel-dot: #dec0ff;
+  --wheel-pointer-fill: #ffe391;
+  --wheel-pointer-border: #5a3b14;
+  width: min(308px, 100%);
+  margin-top: 9px;
+}
+.theme-modern .wheel-glow { inset: 8px; background: none; box-shadow: 0 0 26px #9f61f356; }
+.theme-modern .wheel-pointer { transform: rotate(180deg); transform-box: fill-box; transform-origin: center; }
+.user-app.theme-modern .wheel-status { margin-top: 9px; color: var(--wheel-lavender); }
+.user-app.theme-modern .wheel-status.won { color: var(--wheel-gold); font-size: 15px; }
+.user-app.theme-modern .wheel-status.wheel-next { margin-top: 4px; color: var(--wheel-muted); }
+.user-app.theme-modern .wheel-note { color: var(--wheel-muted); }
+.user-app.theme-modern .wheel-error { color: #ffb4b4; }
+.theme-modern .wheel-screen button.wheel-spin {
+  min-height: 52px;
+  padding: 8px 14px;
+  border-color: #bc8bff;
+  background: linear-gradient(110deg, #7735c9, #54218c);
+  box-shadow: 0 8px 20px #200c34a0;
+}
+.theme-modern .wheel-screen button.wheel-spin:hover:not(:disabled) { background: linear-gradient(110deg, #8644d8, #632b9d); }
+.theme-modern .wheel-screen button.wheel-spin:disabled {
+  border-color: #684788;
+  background: #2a193b;
+  color: #c8b1dc;
+  opacity: 1;
+  box-shadow: none;
+}
+.theme-modern .wheel-history h2 { margin: 0; font-size: 15px; }
+.theme-modern .wheel-history p { border-color: #40334e; background: #1b1623; color: #fff; }
+.theme-modern .wheel-history small { color: var(--wheel-muted); }
+.theme-modern .wheel-history span { grid-row: span 2; align-self: center; padding: 3px 8px; border-radius: 20px; color: var(--wheel-gold); background: #3b2b24; }
+.theme-modern .wheel-history span[data-status="credited"] { color: #b9e5c8; background: #21382c; }
+.theme-modern .wheel-history small { grid-column: 1; }
+
 .admin .wheel-stage { width: min(240px, 100%); margin-top: 0; }
 .wheel-editor { display: grid; gap: 12px; }
 .wheel-summary { display: grid; gap: 4px; padding: 12px; border: 1px solid #24517d; border-radius: 10px; background: #071a28; }
@@ -31,6 +102,8 @@
 .wheel-draft-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; }
 .wheel-visibility { display: grid; gap: 8px; margin: 0 0 14px; }
 .wheel-visibility p { margin: 0; color: #9cb9e6; font-size: 13px; }
+.wheel-visibility-options { display: flex; flex-wrap: wrap; gap: 8px; }
+.wheel-visibility-options button[aria-pressed="true"] { border-color: #8ca7e0; background: #25375b; color: #fff; }
 .wheel-admin-note { margin: 0 0 12px; color: #d8f6ff; font-size: 14px; }
 .wheel-spin-card .referral-beneficiary { padding-top: 12px; }
 @media (max-width: 640px) {
