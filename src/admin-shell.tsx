@@ -19,6 +19,37 @@ function PanelHomeBrand({ onHome }: { onHome: () => void }) {
   return <button type="button" className="admin-home-brand" onClick={onHome} aria-label="GANA777bet Panel. Ir a Inicio"><PanelWordmark /></button>;
 }
 
+const garlandLights = [
+  { x: 78, y: 20, delay: '0s', duration: '2.4s' },
+  { x: 214, y: 28, delay: '-1.3s', duration: '3.1s' },
+  { x: 372, y: 20, delay: '-0.6s', duration: '2.7s' },
+  { x: 522, y: 28, delay: '-1.9s', duration: '3.4s' },
+  { x: 678, y: 20, delay: '-0.4s', duration: '2.2s' },
+  { x: 822, y: 28, delay: '-1.6s', duration: '3.6s' },
+  { x: 978, y: 20, delay: '-0.9s', duration: '2.9s' },
+  { x: 1124, y: 26, delay: '-2.2s', duration: '3.2s' },
+];
+const garlandCharms = [
+  { x: 150, fill: '#d4b56a', edge: '#f3e2b6', delay: '0s', duration: '4.6s' },
+  { x: 450, fill: '#8d2432', edge: '#e7b3b4', delay: '-1.4s', duration: '5.3s' },
+  { x: 750, fill: '#efe0bc', edge: '#c6a25c', delay: '-0.7s', duration: '4.2s' },
+  { x: 1050, fill: '#8d2432', edge: '#e7b3b4', delay: '-2.1s', duration: '5.6s' },
+];
+function HomeGarland() {
+  return <div className="admin-garland" aria-hidden="true">
+    <svg viewBox="0 0 1200 72" role="presentation">
+      <path d="M0 10 Q150 68 300 10 Q450 68 600 10 Q750 68 900 10 Q1050 68 1200 10" fill="none" stroke="#0c2416" strokeWidth="16" strokeLinecap="round" />
+      <path d="M0 10 Q150 68 300 10 Q450 68 600 10 Q750 68 900 10 Q1050 68 1200 10" fill="none" stroke="#246b3d" strokeWidth="12" strokeLinecap="round" />
+      <path d="M0 8 Q150 58 300 8 Q450 58 600 8 Q750 58 900 8 Q1050 58 1200 8" fill="none" stroke="#8fce9a" strokeWidth="2" strokeLinecap="round" opacity="0.55" />
+      {garlandLights.map(light => <circle className="admin-garland-light" key={light.x} cx={light.x} cy={light.y} r="2.2" fill="#ffe3a3" style={{ animationDelay: light.delay, animationDuration: light.duration }} />)}
+      {garlandCharms.map(charm => <g className="admin-garland-charm" key={charm.x} style={{ animationDelay: charm.delay, animationDuration: charm.duration }}>
+        <ellipse cx={charm.x} cy="30" rx="7" ry="3" fill="#173726" />
+        <circle cx={charm.x} cy="42" r="7.5" fill={charm.fill} stroke={charm.edge} strokeWidth="1.2" />
+      </g>)}
+    </svg>
+  </div>;
+}
+
 type PendingCounts = { deposit: number; withdrawal: number; chat: number; externalChat: number; access: number };
 type NavItem = { page: Page; Icon: typeof LayoutDashboard; count?: keyof PendingCounts | 'attention'; label?: string };
 const groups: Array<{ label: string; items: NavItem[] }> = [
@@ -143,6 +174,7 @@ export function AdminShell({ liveStatus, page, counts, permissions, superAdmin, 
         <button type="button" className="admin-refresh" disabled={busy} onClick={onRefresh} title="Actualizar los datos del panel"><RefreshCw size={15} aria-hidden="true" /><span>Actualizar</span></button>
         <div className="admin-staff-identity"><span className="admin-staff-avatar">{avatarUrl ? <img src={avatarUrl} alt="" /> : staffName.slice(0, 1).toUpperCase()}</span><span><strong>{staffName}</strong><small>{superAdmin ? 'Superadministrador' : 'Cajero'}</small></span></div>
       </header>
+      {page === 'home' && <HomeGarland />}
       <main id="admin-main-content" tabIndex={-1} className={`app admin admin-content page-${page}`}>{attention ? <AttentionCenter page={page} counts={counts} permissions={permissions} superAdmin={superAdmin} navigate={go}>{children}</AttentionCenter> : children}</main>
     </section>
   </div>;

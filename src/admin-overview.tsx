@@ -14,20 +14,26 @@ type PreviewPart = { amount: number; paid_at: string | null };
 const emptyPreviewRequests: readonly PreviewRow[] = [];
 const emptyPreviewParts: readonly PreviewPart[] = [];
 const snowflakes = [
-  { left: '3%', size: 2, opacity: 0.45, duration: '6.4s', delay: '-1.1s', drift: '10px' },
-  { left: '9%', size: 3, opacity: 0.7, duration: '4.8s', delay: '-3.2s', drift: '-8px' },
-  { left: '16%', size: 2, opacity: 0.4, duration: '7.2s', delay: '-0.4s', drift: '14px' },
-  { left: '22%', size: 4, opacity: 0.8, duration: '5.5s', delay: '-2.6s', drift: '-6px' },
-  { left: '29%', size: 2, opacity: 0.5, duration: '6.8s', delay: '-5.1s', drift: '8px' },
-  { left: '36%', size: 3, opacity: 0.65, duration: '4.2s', delay: '-1.8s', drift: '-12px' },
-  { left: '43%', size: 2, opacity: 0.35, duration: '7.6s', delay: '-4.4s', drift: '6px' },
-  { left: '51%', size: 3, opacity: 0.75, duration: '5.1s', delay: '-0.7s', drift: '-10px' },
-  { left: '58%', size: 2, opacity: 0.5, duration: '6.1s', delay: '-3.6s', drift: '12px' },
-  { left: '65%', size: 4, opacity: 0.6, duration: '4.6s', delay: '-2.1s', drift: '-4px' },
-  { left: '72%', size: 2, opacity: 0.4, duration: '7.4s', delay: '-5.8s', drift: '9px' },
-  { left: '79%', size: 3, opacity: 0.7, duration: '5.8s', delay: '-1.4s', drift: '-14px' },
-  { left: '86%', size: 2, opacity: 0.45, duration: '6.6s', delay: '-4.0s', drift: '7px' },
-  { left: '93%', size: 3, opacity: 0.8, duration: '4.4s', delay: '-2.9s', drift: '-8px' },
+  { left: '2%', size: 2, opacity: 0.35, duration: '11.5s', delay: '-2.1s', drift: '8px' },
+  { left: '7%', size: 2, opacity: 0.55, duration: '9.2s', delay: '-6.4s', drift: '-6px' },
+  { left: '12%', size: 3, opacity: 0.4, duration: '13.4s', delay: '-1.2s', drift: '10px' },
+  { left: '17%', size: 2, opacity: 0.3, duration: '10.6s', delay: '-8.8s', drift: '-8px' },
+  { left: '22%', size: 2, opacity: 0.5, duration: '12.2s', delay: '-4.5s', drift: '6px' },
+  { left: '27%', size: 2, opacity: 0.28, duration: '14.1s', delay: '-0.6s', drift: '-10px' },
+  { left: '32%', size: 3, opacity: 0.42, duration: '9.8s', delay: '-7.1s', drift: '7px' },
+  { left: '37%', size: 2, opacity: 0.34, duration: '12.8s', delay: '-3.3s', drift: '-5px' },
+  { left: '42%', size: 2, opacity: 0.48, duration: '11.1s', delay: '-9.4s', drift: '9px' },
+  { left: '47%', size: 2, opacity: 0.26, duration: '13.8s', delay: '-5.2s', drift: '-7px' },
+  { left: '52%', size: 3, opacity: 0.38, duration: '10.2s', delay: '-1.8s', drift: '5px' },
+  { left: '57%', size: 2, opacity: 0.46, duration: '14.6s', delay: '-8.1s', drift: '-9px' },
+  { left: '62%', size: 2, opacity: 0.32, duration: '9.6s', delay: '-4.0s', drift: '8px' },
+  { left: '67%', size: 2, opacity: 0.5, duration: '12.4s', delay: '-6.8s', drift: '-4px' },
+  { left: '72%', size: 3, opacity: 0.3, duration: '11.8s', delay: '-2.7s', drift: '11px' },
+  { left: '77%', size: 2, opacity: 0.4, duration: '13.2s', delay: '-9.9s', drift: '-6px' },
+  { left: '82%', size: 2, opacity: 0.28, duration: '10.8s', delay: '-3.6s', drift: '7px' },
+  { left: '87%', size: 2, opacity: 0.45, duration: '14.4s', delay: '-7.7s', drift: '-8px' },
+  { left: '92%', size: 3, opacity: 0.34, duration: '9.4s', delay: '-1.5s', drift: '6px' },
+  { left: '97%', size: 2, opacity: 0.4, duration: '12.6s', delay: '-5.9s', drift: '-5px' },
 ];
 export function AdminOverview({ counts, permissions, superAdmin, navigate, note, bonuses, leaderboard, demo = false, previewRequests = emptyPreviewRequests, previewParts = emptyPreviewParts }: {
   counts: Counts; permissions: StaffPermissions; superAdmin: boolean;
@@ -76,19 +82,15 @@ export function AdminOverview({ counts, permissions, superAdmin, navigate, note,
   return <section className="admin-overview" aria-labelledby="admin-overview-title">
     <div className="admin-overview-heading">
       <div className="overview-snow" aria-hidden="true">{snowflakes.map(flake => <span key={flake.left} style={{ left: flake.left, width: flake.size, height: flake.size, opacity: flake.opacity, animationDuration: flake.duration, animationDelay: flake.delay, ['--drift' as string]: flake.drift }} />)}</div>
-      <div><h1 id="admin-overview-title">Resumen operativo</h1><p>Pendientes y actividad de tus áreas de trabajo.</p></div><span className="admin-overview-date">{date}</span></div>
+      <div><h1 id="admin-overview-title">Resumen operativo</h1></div><span className="admin-overview-date">{date}</span></div>
     {note}
     <div className="admin-overview-metrics admin-overview-month">{monthCards.map(({ page, title, note: detail, value, mascot }) => {
       const label = `${title}, ${detail.toLowerCase()}, ${monthName}: ${monthValue(value)}`;
-      const body = <>
+      return <div className="overview-metric is-month has-mascot" key={page} role="group" aria-label={label}>
         <img className="overview-metric-mascot" src={mascot} alt="" aria-hidden="true" draggable={false} />
         <span className="overview-metric-label">{title}<small>{detail}</small></span>
-        <span className="overview-metric-footer"><strong className="overview-metric-value">{monthValue(value)}</strong>{can(page) && <span className="overview-metric-action">Ver sección<ArrowUpRight size={13} aria-hidden="true" /></span>}</span>
-      </>;
-      const className = 'overview-metric is-month has-mascot';
-      return can(page)
-        ? <button type="button" className={className} key={page} onClick={() => navigate(page)} aria-label={`${label}. Abrir sección`}>{body}</button>
-        : <div className={className} key={page} role="group" aria-label={label}>{body}</div>;
+        <span className="overview-metric-footer"><strong className="overview-metric-value">{monthValue(value)}</strong></span>
+      </div>;
     })}</div>
     {monthState === 'missing' && <p className="overview-month-status">El total del mes aparece cuando la base tiene la migración 117.</p>}
     {monthState === 'error' && <p className="overview-month-status">No pudimos calcular el mes. Usá Actualizar para reintentar.</p>}
