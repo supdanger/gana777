@@ -13,6 +13,7 @@ type SpinStatus = 'pending' | 'reserved' | 'credited';
 type PlayerSpin = { id: string; amount: number; status: SpinStatus; created_at: string; credited_at: string | null };
 type AdminSpin = PlayerSpin & { user_id: string; username: string; external_user_id: string | null; reserved_by: string | null; total_count: number };
 type WheelState = { can_spin: boolean; next_spin_at: string | null; message: string | null; prizes: WheelPrize[]; spins: PlayerSpin[] };
+type WheelSpinResult = { id?: string; amount: number; prizes?: WheelPrize[] };
 type Draft = { key: string; amount: string; slots: string; active: boolean };
 type WheelVisibility = 'off' | 'coming_soon' | 'active';
 const wheelVisibilityOptions = [
@@ -22,7 +23,7 @@ const wheelVisibilityOptions = [
 ] as const;
 const wheelVisibilityHelp: Record<WheelVisibility, string> = {
   off: 'La tarjeta de Ruleta está oculta en el Inicio.',
-  coming_soon: 'La tarjeta dice «Próximamente» en el Inicio. Los giros siguen deshabilitados.',
+  coming_soon: 'La tarjeta dice «Próximamente» en el Inicio. Podés preparar los premios con los giros deshabilitados.',
   active: 'Los jugadores pueden girar cuando llegan a 100.000 fichas en cargas aprobadas esta semana, sin contar bonos. El acumulado se reinicia los domingos a las 00:00, hora de Buenos Aires.',
 };
 
@@ -71,6 +72,9 @@ function facePick(id: string) {
   let hash = 0;
   for (let index = 0; index < id.length; index += 1) hash = (hash * 33 + id.charCodeAt(index)) >>> 0;
   return hash;
+}
+function readWheelPrizes(prizes: readonly WheelPrize[] = []) {
+  return prizes.map(prize => ({ amount: Number(prize.amount), slots: Number(prize.slots), sort_order: Number(prize.sort_order ?? 0) }));
 }
 function timesLabel(value: number) {
   const rounded = Math.round(value * 10) / 10;
@@ -175,18 +179,20 @@ export function UserWheel({ demo, userId }: { demo: boolean; userId: string }) {
   const [revealed, setRevealed] = useState<number | null>(null);
   const [loading, setLoading] = useState(!demo);
   const [now, setNow] = useState(() => Date.now());
+  const loadVersion = useRef(0);
   const spinToken = useRef(0);
   const pendingAmount = useRef<number | null>(null);
   const settleTimer = useRef(0);
   const shown = lockedPrizes ?? prizes;
 
   async function reload() {
-    if (demo || !supabase) return;
+    if (demo || !supabase || spinToken.current) return;
+    const version = ++loadVersion.current;
     const { data, error } = await supabase.rpc('wheel_state');
+    if (version !== loadVersion.current) return;
     if (error) { setLocalError(knownWheelError(error.message) || 'No pudimos consultar la ruleta.'); setLoading(false); return; }
     const state = data as WheelState;
-    const nextPrizes = (state.prizes ?? []).map(prize => ({ amount: Number(prize.amount), slots: Number(prize.slots), sort_order: Number(prize.sort_order ?? 0) }));
-    setPrizes(nextPrizes.length ? nextPrizes : []);
+    setPrizes(readWheelPrizes(state.prizes ?? []));
     setSpins((state.spins ?? []).map(spin => ({ ...spin, amount: Number(spin.amount) })));
     setCanSpin(!!state.can_spin);
     setNextSpinAt(state.next_spin_at);
@@ -197,6 +203,7 @@ export function UserWheel({ demo, userId }: { demo: boolean; userId: string }) {
   useEffect(() => {
     if (demo) return;
     void reload();
+    return () => { loadVersion.current += 1; };
   }, [demo, userId]);
   useEffect(() => {
     if (demo || !supabase || !userId) return;
@@ -238,14 +245,14 @@ export function UserWheel({ demo, userId }: { demo: boolean; userId: string }) {
     return () => window.clearTimeout(timer);
   }, [demo, nextSpinAt]);
   async function spin() {
-    if (spinning) return;
+    if (spinToken.current) return;
     setLocalError('');
     setRevealed(null);
     if (demo || !supabase) { setLocalError('La vista previa no gira la ruleta.'); return; }
     const token = spinToken.current + 1;
     spinToken.current = token;
+    loadVersion.current += 1;
     setSpinning(true);
-    const painted = prizes;
     const { data, error } = await supabase.rpc('spin_wheel');
     if (spinToken.current !== token) return;
     if (error) {
@@ -255,8 +262,10 @@ export function UserWheel({ demo, userId }: { demo: boolean; userId: string }) {
       void reload();
       return;
     }
-    const result = data as { id?: string; amount: number };
+    const result = data as WheelSpinResult;
+    const painted = Array.isArray(result.prizes) ? readWheelPrizes(result.prizes) : prizes;
     const amount = Number(result.amount);
+    setPrizes(painted);
     setCanSpin(false);
     pendingAmount.current = amount;
     const offset = wheelSectorOffset(painted, amount, facePick(result.id ?? ''));
@@ -312,9 +321,15 @@ export function WheelAdmin({ demo, busy, action, userId, superAdmin, canEditPriz
   const { settings, reloadPromotions } = useContent();
   const visibility = settings.wheel_enabled ? 'active' : settings.wheel_coming_soon ? 'coming_soon' : 'off';
   const visible = visibility === 'active';
+  const prizesAvailable = visibility !== 'off';
   const adminRefresh = useAdminRefreshVersion();
   const [tab, setTab] = useState<'prizes' | 'credit'>('credit');
+  const showPrizes = !visible || tab === 'prizes';
   const [drafts, setDrafts] = useState<Draft[]>(recipeDrafts);
+  const [prizeLoadState, setPrizeLoadState] = useState<'loading' | 'ready' | 'error'>('loading');
+  const [prizeReload, setPrizeReload] = useState(0);
+  const prizeLoading = !demo && canEditPrizes && prizeLoadState === 'loading';
+  const prizeLoadFailed = !demo && canEditPrizes && prizeLoadState === 'error';
   const [status, setStatus] = useState<'pending' | 'credited'>('pending');
   const [page, setPage] = useState(0);
   const [rows, setRows] = useState<AdminSpin[]>([]);
@@ -331,15 +346,20 @@ export function WheelAdmin({ demo, busy, action, userId, superAdmin, canEditPriz
     if (adminRefresh > 0 && visible) setReload(value => value + 1);
   }, [adminRefresh, visible]);
   useEffect(() => {
-    if (demo || !supabase || !canEditPrizes || !visible) return;
-    const db = supabase;
-    void db.rpc('list_wheel_prizes').then(({ data, error }) => {
-      if (error || !data?.length) return;
-      setDrafts((data as Array<{ amount: number; slots: number; active: boolean }>).map(prize => ({
+    if (demo || !supabase || !canEditPrizes) return;
+    setPrizeLoadState('loading');
+    if (!prizesAvailable) return;
+    let alive = true;
+    void supabase.rpc('list_wheel_prizes').then(({ data, error }) => {
+      if (!alive) return;
+      if (error) { setPrizeLoadState('error'); return; }
+      setDrafts(((data ?? []) as Array<{ amount: number; slots: number; active: boolean }>).map(prize => ({
         key: String(prize.amount), amount: String(Number(prize.amount)), slots: String(prize.slots), active: prize.active,
       })));
+      setPrizeLoadState('ready');
     });
-  }, [demo, canEditPrizes, visible]);
+    return () => { alive = false; };
+  }, [demo, canEditPrizes, prizesAvailable, prizeReload]);
   useEffect(() => {
     if (!visible) { setRows([]); setTotal(0); setLoading(false); return; }
     if (demo || !supabase || tab !== 'credit') return;
@@ -396,7 +416,9 @@ export function WheelAdmin({ demo, busy, action, userId, superAdmin, canEditPriz
       }));
       const { error } = await supabase.rpc('replace_wheel_prizes', { p_prizes: payload });
       if (error) throw new InputError(knownWheelError(error.message) || 'No pudimos guardar los premios.');
-      setNote('Los premios quedaron guardados. Valen para los ciclos que todavía no empezaron.');
+      setNote(visible
+        ? 'Los premios vigentes se muestran en la ruleta y se usan desde el próximo giro permitido.'
+        : 'Premios guardados. Quedaron listos para cuando actives la Ruleta.');
     });
   }
   async function updateSpin(name: 'reserve_wheel_spin' | 'release_wheel_spin' | 'credit_wheel_spin', row: AdminSpin) {
@@ -422,20 +444,23 @@ export function WheelAdmin({ demo, busy, action, userId, superAdmin, canEditPriz
   }
 
   return <section className="referral-admin wheel-admin" aria-labelledby="wheel-admin-title">
-    <div className="referral-heading"><div><h2 id="wheel-admin-title"><Disc size={23} /> Ruleta</h2><p>Un giro cada 24 horas. Los premios nuevos se acreditan desde Cargas y se registran como bonos.</p></div><button type="button" disabled={busy || loading || demo || !visible} onClick={() => setReload(value => value + 1)}><RefreshCw size={17} />Actualizar</button></div>
+    <div className="referral-heading"><div><h2 id="wheel-admin-title"><Disc size={23} /> Ruleta</h2><p>Un giro cada 24 horas. Los premios nuevos se acreditan desde Cargas y se registran como bonos.</p></div><button type="button" disabled={busy || demo || !prizesAvailable || (showPrizes ? !canEditPrizes || prizeLoading : loading)} onClick={() => showPrizes ? setPrizeReload(value => value + 1) : setReload(value => value + 1)}><RefreshCw size={17} />Actualizar</button></div>
     <div className="wheel-visibility">
       <div className="wheel-visibility-options" role="group" aria-label="Visibilidad de la Ruleta">
         {wheelVisibilityOptions.map(({ mode, label }) => <button key={mode} type="button" aria-pressed={visibility === mode} disabled={!canEditPrizes || busy || demo} onClick={() => void changeVisibility(mode)}>{label}</button>)}
       </div>
       <p role="status">{wheelVisibilityHelp[visibility]}</p>
     </div>
-    {visible && <><div className="referral-filters" role="group" aria-label="Secciones de la ruleta">
+    {prizesAvailable && <>{visible && <div className="referral-filters" role="group" aria-label="Secciones de la ruleta">
       <button type="button" aria-pressed={tab === 'credit'} onClick={() => setTab('credit')}>Acreditación</button>
       <button type="button" aria-pressed={tab === 'prizes'} onClick={() => setTab('prizes')}>Premios</button>
-    </div>
+    </div>}
     {note && <p className="wheel-admin-note" role="status">{note}</p>}
-    {tab === 'prizes' ? <div className="wheel-editor">
-      <p className="referral-instructions">Cada espacio es una porción igual. El mismo monto se reparte en varias porciones, no queda en un solo bloque. Pausar lo saca de los ciclos nuevos y conserva lo ya ganado.</p>
+    {showPrizes ? prizeLoading ? <p className="empty" role="status">Cargando premios…</p> : prizeLoadFailed ? <p className="empty" role="alert">No pudimos cargar los premios. Usá «Actualizar» para volver a intentar.</p> : <div className="wheel-editor">
+      {!visible && <h3>Premios</h3>}
+      <p className="referral-instructions">{visible
+        ? 'Cada espacio es una porción igual. Al guardar, la ruleta muestra los premios vigentes y los usa desde el próximo giro permitido. Los premios ganados se conservan.'
+        : 'Configurá los montos y los espacios que tendrá la Ruleta al activarla.'}</p>
       {!!parsed.active.length && <WheelDisc prizes={parsed.active} rotation={0} spinning={false} />}
       {parsed.error ? <p className="wheel-error" role="alert">{parsed.error}</p> : summary && <div className="wheel-summary">
         <p>Ciclo de {summary.total} giros · total {money(summary.cycleTotal)} · promedio {money(summary.average)}</p>
