@@ -179,7 +179,7 @@
 @media (prefers-reduced-motion: reduce) { .overview-snow { display: none; } }
 .admin-overview-date { padding-top: 5px; color: var(--panel-subtle); font-size: 12px; text-align: right; text-transform: capitalize; }
 .admin-overview-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; margin-bottom: 24px; }
-.admin-overview-month { position: sticky; top: 132px; z-index: 6; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-bottom: 0; padding: 8px 0 14px; background: var(--panel-bg); }
+.admin-overview-month { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-bottom: 14px; }
 .overview-metric.is-month .overview-metric-label small { display: block; margin-top: 2px; color: var(--panel-subtle); font-size: 11px; font-weight: 400; }
 .overview-metric.is-month .overview-metric-value { font-size: clamp(16px, 2.2vw, 28px); font-variant-numeric: tabular-nums; }
 .overview-month-status { margin: -6px 0 18px; color: var(--panel-subtle); font-size: 12px; }
