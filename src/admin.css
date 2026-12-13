@@ -545,6 +545,7 @@ article.theme-preset:hover:not(.active) { border-color: var(--panel-border); bac
 .credit-breakdown span { display: block; color: var(--panel-muted); font-size: 10px; font-weight: 700; text-transform: uppercase; }
 .credit-breakdown strong { display: block; margin-top: 5px; font-size: 15px; }
 .credit-total { border-color: var(--panel-accent-border); background: var(--panel-surface); }
+.credit-copy-field + .credit-total { margin-top: 10px; }
 .credit-total strong { color: var(--panel-text); font-size: 23px; }
 .credit-total small { padding: 0 12px 9px; color: var(--panel-muted); }
 .credit-done { width: 100%; margin-top: 14px; padding: 12px; border-color: var(--panel-success-border); background: var(--panel-success-bg); font-weight: 700; }

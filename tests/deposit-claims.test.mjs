@@ -67,11 +67,16 @@ test('un premio en Cargas usa el identificador del giro y la toma de Ruleta', as
   const api = moduleWith(() => ({ data: {} }));
   const prize = { id: 'giro', source: 'wheel', claim_token: 'token-del-giro' };
   await api.takeDeposit(prize.id, prize.source);
+  await api.reviewQueueDeposit(prize, 'approved', null, false);
   await api.releaseDeposit(prize);
   await api.confirmQueueCredit(prize);
   assert.deepEqual(api.calls.map(call => [call.name, call.args.p_spin_id, call.args.p_action, call.args.p_token]), [
     ['operate_wheel_deposit', 'giro', 'take', null],
+    ['operate_wheel_deposit', 'giro', 'accept', 'token-del-giro'],
     ['operate_wheel_deposit', 'giro', 'release', 'token-del-giro'],
     ['operate_wheel_deposit', 'giro', 'credit', 'token-del-giro'],
   ]);
+  const accepted = { ...prize, status: 'pending', claimed_by: 'a', claimed_name: 'Ana', credit_started_at: '2026-12-13' };
+  assert.equal(api.depositClaimLabel(accepted, 'a'), 'Aceptada por vos');
+  assert.equal(api.depositClaimLabel(accepted, 'b'), 'En acreditación por Ana');
 });

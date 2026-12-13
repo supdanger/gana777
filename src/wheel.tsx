@@ -24,7 +24,7 @@ const wheelVisibilityOptions = [
 const wheelVisibilityHelp: Record<WheelVisibility, string> = {
   off: 'La tarjeta de Ruleta está oculta en el Inicio.',
   coming_soon: 'La tarjeta dice «Próximamente» en el Inicio. Podés preparar los premios con los giros deshabilitados.',
-  active: 'Los jugadores pueden girar cuando llegan a 100.000 fichas en cargas aprobadas esta semana, sin contar bonos. El acumulado se reinicia los domingos a las 00:00, hora de Buenos Aires.',
+  active: 'El primer giro se habilita al alcanzar 150.000 fichas en cargas aprobadas, sin contar bonos. Para volver a girar deben pasar 24 horas y se requiere una carga aprobada hecha al menos 12 horas después del último giro. La meta se reinicia los domingos a las 00:00, hora de Buenos Aires.',
 };
 
 const defaultPrizes: WheelPrize[] = [
@@ -41,7 +41,9 @@ const wheelErrors = new Set([
   'Tenés que ingresar para girar.',
   'La ruleta es solo para jugadores.',
   'La ruleta se habilita al cargar 100.000 fichas en la semana, sin contar bonos. El acumulado se reinicia cada domingo.',
+  'La ruleta se habilita al cargar 150.000 fichas en la semana, sin contar bonos. El acumulado se reinicia cada domingo.',
   'Ya giraste. El próximo giro se habilita 24 horas después.',
+  'Para volver a girar, necesitás una carga aprobada que hayas hecho al menos 12 horas después de tu último giro.',
   'La ruleta no tiene premios activos.',
   'La ruleta necesita al menos un premio.',
   'Cada premio necesita un monto entero.',
@@ -192,6 +194,7 @@ export function UserWheel({ demo, userId }: { demo: boolean; userId: string }) {
     if (version !== loadVersion.current) return;
     if (error) { setLocalError(knownWheelError(error.message) || 'No pudimos consultar la ruleta.'); setLoading(false); return; }
     const state = data as WheelState;
+    setNow(Date.now());
     setPrizes(readWheelPrizes(state.prizes ?? []));
     setSpins((state.spins ?? []).map(spin => ({ ...spin, amount: Number(spin.amount) })));
     setCanSpin(!!state.can_spin);
@@ -212,6 +215,7 @@ export function UserWheel({ demo, userId }: { demo: boolean; userId: string }) {
     const channel = db.channel(`wheel-${userId}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'wheel_spins', filter: `user_id=eq.${userId}` }, refresh)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'wheel_prizes' }, refresh)
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'requests', filter: `user_id=eq.${userId}` }, refresh)
       .subscribe();
     window.addEventListener('focus', refresh);
     return () => { void db.removeChannel(channel); window.removeEventListener('focus', refresh); };
@@ -297,10 +301,12 @@ export function UserWheel({ demo, userId }: { demo: boolean; userId: string }) {
       {loading ? <p className="wheel-status" role="status">Cargando la ruleta…</p> : <WheelDisc prizes={shown} rotation={rotation} spinning={spinning} onSettled={onSettled} />}
       {!loading && <p className={`wheel-status${revealed != null ? ' won' : ''}${waiting ? ' is-wait' : ''}`} role={waiting ? 'timer' : 'status'}>{status}</p>}
       {modern && revealed != null && wait && <p className="wheel-status wheel-next is-wait" role="timer">{wait}</p>}
+      {revealed != null && serverMessage && <p className="wheel-status" role="status">{serverMessage}</p>}
       {localError && <p className="wheel-error" role="alert">{localError}</p>}
       <button type="button" className="wheel-spin" disabled={demo || spinning || !canSpin || !shown.length} onClick={() => void spin()}>
         {spinning ? 'Girando…' : modern && !canSpin && (wait || revealed != null) ? 'Giro utilizado' : 'Girar'}
       </button>
+      {!demo && wait && <p className="wheel-note">Para el próximo giro, hacé una carga al menos 12 horas después del último giro y esperá su aprobación.</p>}
       {demo && <p className="wheel-note">La vista previa no gira la ruleta.</p>}
     </div>
     {!!spins.length && <div className="wheel-history">

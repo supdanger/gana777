@@ -31,8 +31,8 @@ const steps = [
     tip: 'Revisá que tus datos estén correctos antes de enviar. El estado queda en Mi perfil.', visualLabel: 'Apartado Retiros',
   },
   {
-    topic: 'Ayuda', accent: '#c084fc', title: 'Escribinos por el chat',
-    description: 'Este apartado es para hablar con soporte. Tocá CHAT en Inicio. El historial de cargas y retiros está en Mi perfil, no en el chat.',
+    topic: 'Ayuda', accent: '#c084fc', title: 'Hablá con un cajero',
+    description: 'Tocá Hablá con un cajero en Inicio para abrir el chat. El historial de cargas y retiros está en Mi perfil.',
     tip: 'La guía completa sigue en la tarjeta Tutorial, junto a Bonos.', visualLabel: 'Apartado Ayuda',
   },
 ] as const;

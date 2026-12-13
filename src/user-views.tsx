@@ -158,7 +158,7 @@ export function UserHome({ name, navigate, onClaimSpecialBonus, onOpenChat, what
         { id: 'withdrawal', title: 'Retiros', description: 'Solicitá tu retiro', Icon: Link2 },
         { id: 'bonuses', title: 'Bonos', description: 'Elegí tu bono antes de cargar', Icon: Gift },
         { id: 'tutorial', title: 'Tutorial', description: 'Aprendé a usar la app', Icon: BookOpen },
-        { id: 'chat', title: 'Chat', description: 'Escribí a soporte', Icon: MessageCircle },
+        { id: 'chat', title: 'Hablá con un cajero', description: 'Escribinos si necesitás ayuda', Icon: MessageCircle },
         { id: 'wheel', title: 'Ruleta', description: 'Girás una vez por día', Icon: Disc },
       ] as const).filter(action => (action.id !== 'wheel' || settings.wheel_coming_soon || settings.wheel_enabled && wheelEligible) && (action.id !== 'tutorial' || settings.home_tutorial_enabled !== false)).map(({ id, title, description, Icon }) => {
         if (id === 'wheel' && settings.wheel_coming_soon) return <div className="action-card wheel-coming-soon" data-theme-card={id} key={id}>

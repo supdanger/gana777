@@ -1250,6 +1250,7 @@ function App() {
     const selected = selectedDepositId && activeDeposit?.id === selectedDepositId ? activeDeposit : (demo ? demoDeposits : depositRows).find(request => request.id === selectedDepositId) ?? null;
     const canWorkSelected = !sharedDeposits || !!selected && ownsDeposit(selected, actor);
     const selectedWheel = isWheelDeposit(selected);
+    const selectedWheelAccepted = selectedWheel && !!selected.credit_started_at;
     const approvedWheel = isWheelDeposit(approvedDeposit);
     async function openDeposit(request: QueueDeposit) {
       await action(async () => {
@@ -1272,13 +1273,14 @@ function App() {
     }
     function dismissDeposit() {
       if (busy) { setSelectedDepositId(null); return; }
-      const shouldRelease = sharedDeposits && !!selected && ownsDeposit(selected, actor) && selected.status === 'pending' && !selected.credited_at;
+      const shouldRelease = sharedDeposits && !!selected && ownsDeposit(selected, actor) && selected.status === 'pending' && !selected.credited_at && !selectedWheelAccepted;
       if (shouldRelease) void releaseSelected();
       else setSelectedDepositId(null);
     }
     closeDepositDetail.current = dismissDeposit;
     async function releaseSelected() {
       if (!selected) return;
+      if (selectedWheelAccepted && !window.confirm('¿Confirmás que todavía no acreditaste este premio? Al liberar la carga, otro cajero podrá tomarla.')) return;
       await action(async () => {
         if (demo) setRequests(old => old.map(item => item.id === selected.id ? { ...item, claimed_by: null, claimed_name: null, claim_token: null, claimed_at: null } : item));
         else await releaseDeposit(selected);
@@ -1324,7 +1326,7 @@ function App() {
         if (stillReviewing) setActiveDeposit(reviewed);
         if (sharedDeposits) setDepositReload(value => value + 1);
         setDepositRows(old => old.map(item => item.id === selected.id ? reviewed : item));
-        if (selected.status === 'pending') setPendingDepositCount(count => Math.max(0, count - 1));
+        if (selected.status === 'pending' && reviewed.status !== 'pending') setPendingDepositCount(count => Math.max(0, count - 1));
         if (status === 'approved' && stillReviewing) {
           setApprovedDeposit(reviewed);
           setCopiedCreditField(null);
@@ -1385,8 +1387,8 @@ function App() {
       try { await navigator.clipboard.writeText(value); setCopiedCreditField(field); }
       catch { setError('No pudimos copiar el dato. Seleccionalo y copialo manualmente.'); }
     }
-    const approvedName = approvedDeposit?.user_name || 'Usuario sin nombre';
-    const credit = approvedDeposit ? creditAmounts(approvedDeposit.amount, approvedDeposit.bonus_percent, approvedDeposit.bonus_amount ?? 0) : creditAmounts(0, 0);
+    const approvedName = approvedWheel ? approvedDeposit.wheel_username : approvedDeposit?.user_name || 'Usuario sin nombre';
+    const credit = approvedDeposit ? creditAmounts(approvedDeposit.amount, approvedWheel ? 0 : approvedDeposit.bonus_percent, approvedWheel ? 0 : approvedDeposit.bonus_amount ?? 0) : creditAmounts(0, 0);
     const selectedBonus = selected ? requestedBonus(selected) : '';
     const approvedBonus = approvedDeposit ? requestedBonus(approvedDeposit) : '';
     const waitingForSac = !sharedDeposits && !demo && !staffContext.superAdmin && !sacStation;
@@ -1413,7 +1415,7 @@ function App() {
       {total > 0 && <nav className="loads-pager" aria-label="Páginas de cargas"><button type="button" disabled={pager.current === 0 || depositLoading} onClick={() => { setSelectedDepositId(null); setDepositPage(pager.current - 1); }}>Anterior</button><span>Página {pager.current + 1} de {pager.pages}</span><button type="button" disabled={pager.current + 1 >= pager.pages || depositLoading} onClick={() => { setSelectedDepositId(null); setDepositPage(pager.current + 1); }}>Siguiente</button></nav>}
       {selected && <div className="load-modal-backdrop" role="presentation" onClick={event => { if (event.target === event.currentTarget) dismissDeposit(); }}>
         <section className="load-modal" role="dialog" aria-modal="true" aria-label={selectedWheel ? 'Premio de Ruleta' : 'Revisión de solicitud de carga'}>
-          <button className="load-modal-close" aria-label="Cerrar detalle" title={sharedDeposits && ownsDeposit(selected, actor) && selected.status === 'pending' ? 'Devolver a Disponibles' : 'Cerrar'} autoFocus onClick={() => dismissDeposit()}><X /></button>
+          <button className="load-modal-close" aria-label="Cerrar detalle" title={sharedDeposits && ownsDeposit(selected, actor) && selected.status === 'pending' && !selectedWheelAccepted ? 'Devolver a Disponibles' : 'Cerrar'} autoFocus onClick={() => dismissDeposit()}><X /></button>
           <div className="load-modal-summary">
             <div className="summary-field summary-amount"><span><WalletCards size={16} /> {selectedWheel ? 'Bono ganado' : 'Monto solicitado'}</span><strong>{money(selected.amount)}</strong></div>
             <div className="summary-field"><span><UserRound size={16} /> Nombre del usuario</span><strong>{selectedName}</strong></div>
@@ -1443,7 +1445,7 @@ function App() {
             {(() => { const actual = readMoney(reviewAmount); const min = Number(selected.special_min_amount) || 0; const max = Number(selected.special_max_amount) || 0; return actual !== null && (actual < min || actual > max) ? <p className="alert error">El monto recibido no cumple el rango de {money(min)} a {money(max)}. Elegí «sin bono».</p> : null; })()}
           </div>}
           {canWorkSelected && selected.status === 'pending' && (selectedWheel
-            ? <div className="load-decision-footer"><button className="approve-load" disabled={busy} onClick={() => { setApprovedDeposit(selected); setCopiedCreditField(null); setSelectedDepositId(null); setActiveDeposit(null); }}>Ver datos para acreditar</button></div>
+            ? <div className="load-decision-footer"><button className="approve-load" disabled={busy} onClick={() => void reviewSelected('approved')}>{selectedWheelAccepted ? 'Ver datos para acreditar' : 'Aceptar carga'}</button></div>
             : <div className="load-decision-footer"><button className="approve-load" disabled={busy} onClick={() => void reviewSelected('approved')}>Confirmar carga</button><button className="reject-load" disabled={busy} onClick={() => { if (window.confirm('¿Confirmás que esta carga no se hizo? Esta acción no se puede deshacer.')) void reviewSelected('rejected'); }}>No se cargó</button></div>)}
           {!sharedDeposits && canWorkSelected && selected.status === 'approved' && !selected.credited_at && <div className="load-decision-footer"><button className="approve-load" disabled={busy} onClick={() => { setApprovedDeposit(selected); setSelectedDepositId(null); }}>Ver datos para acreditar</button></div>}
           {selected.credited_at && (!selectedWheel || selected.wheel_notification_id) && <div className="load-decision-footer"><button className="approve-load" disabled={busy} onClick={() => void retryCreditPush(selected)}>Comprobar o reenviar aviso</button></div>}
@@ -1453,14 +1455,14 @@ function App() {
         <section className="credit-ready-modal" role="dialog" aria-modal="true" aria-labelledby="credit-ready-title">
           <button className="load-modal-close" aria-label="Cerrar datos de acreditación" autoFocus onClick={closeCreditDetails}><X /></button>
           <div className="credit-ready-heading"><CheckCircle2 aria-hidden="true" /><span className="eyebrow">{approvedWheel ? 'PREMIO DE RULETA' : 'CARGA ACEPTADA'}</span><h2 id="credit-ready-title">Datos listos para acreditar</h2><p>Copiá estos valores y pegalos en la plataforma.</p></div>
-          <div className="credit-copy-field"><span>Nombre de usuario</span><div><strong>{approvedName}</strong><button aria-label="Copiar nombre de usuario" onClick={() => void copyCreditValue(approvedName, 'user')}>{copiedCreditField === 'user' ? <><Check size={17} /> Copiado</> : <><Copy size={17} /> Copiar</>}</button></div></div>
+          <div className="credit-copy-field"><span>Nombre de usuario</span><div><strong>{approvedName || 'Usuario sin nombre'}</strong><button aria-label="Copiar nombre de usuario" disabled={!approvedName} onClick={() => approvedName && void copyCreditValue(approvedName, 'user')}>{copiedCreditField === 'user' ? <><Check size={17} /> Copiado</> : <><Copy size={17} /> Copiar</>}</button></div></div>
           {!approvedWheel && <div className="credit-breakdown">
             <div><span>Carga recibida</span><strong>{money(approvedDeposit.amount)}</strong></div>
             <div><span>{approvedBonus ? approvedDeposit.bonus_reward_type === 'free_spins' ? `Premio externo · ${approvedBonus}` : `Bono ${approvedBonus}` : 'Sin bono'}</span><strong>{approvedBonus && approvedDeposit.bonus_reward_type === 'free_spins' ? 'Giros gratis' : credit.bonus > 0 ? `+${money(credit.bonus)}` : 'Sin bono'}</strong></div>
           </div>}
-          <div className="credit-copy-field credit-total"><span>Total a acreditar</span><div><strong>{money(credit.total)}</strong><button aria-label="Copiar total a acreditar" onClick={() => void copyCreditValue(credit.copyValue, 'amount')}>{copiedCreditField === 'amount' ? <><Check size={17} /> Copiado</> : <><Copy size={17} /> Copiar monto</>}</button></div><small>Se copiará {credit.copyValue}, listo para pegar.</small></div>
+          <div className="credit-copy-field credit-total"><span>{approvedWheel ? 'Monto del premio' : 'Total a acreditar'}</span><div><strong>{money(credit.total)}</strong><button aria-label={approvedWheel ? 'Copiar monto del premio' : 'Copiar total a acreditar'} onClick={() => void copyCreditValue(credit.copyValue, 'amount')}>{copiedCreditField === 'amount' ? <><Check size={17} /> Copiado</> : <><Copy size={17} /> Copiar monto</>}</button></div>{!approvedWheel && <small>Se copiará {credit.copyValue}, listo para pegar.</small>}</div>
           {!demo && !approvedWheel && <ApprovedReferralNotice requestId={approvedDeposit.id} />}
-          <div className="credit-confirm-actions"><button className="credit-done" disabled={busy} onClick={() => void confirmCredit()}>Ya acredité el total</button><button type="button" disabled={busy} onClick={closeCreditDetails}>Cerrar sin confirmar</button></div>
+          <div className="credit-confirm-actions"><button className="credit-done" disabled={busy} onClick={() => void confirmCredit()}>{approvedWheel ? 'Ya acredité el premio' : 'Ya acredité el total'}</button><button type="button" disabled={busy} onClick={closeCreditDetails}>Cerrar sin confirmar</button></div>
         </section>
       </div>}
     </section>;

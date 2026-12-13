@@ -9,6 +9,7 @@ export type DepositClaim = {
 };
 export type QueueDeposit = RequestRow & Partial<DepositClaim> & {
   source?: 'wheel';
+  wheel_username?: string | null;
   wheel_notification_id?: string | null;
 };
 export const queueMessages = [
@@ -54,7 +55,7 @@ export async function readDepositQueue(filter: DepositQueueFilter, page: number,
   return result;
 }
 
-async function operateWheelDeposit(row: Pick<QueueDeposit, 'id' | 'claim_token'>, action: 'take' | 'release' | 'credit') {
+async function operateWheelDeposit(row: Pick<QueueDeposit, 'id' | 'claim_token'>, action: 'take' | 'accept' | 'release' | 'credit') {
   const { data, error } = await supabase!.rpc('operate_wheel_deposit', {
     p_spin_id: row.id, p_action: action, p_token: row.claim_token ?? null,
   });
@@ -82,6 +83,7 @@ export async function reassignDeposit(row: QueueDeposit, reason: string): Promis
 }
 
 export async function reviewQueueDeposit(row: QueueDeposit, status: 'approved' | 'rejected', amount: number | null, bonus: boolean): Promise<QueueDeposit> {
+  if (isWheelDeposit(row) && status === 'approved') return await operateWheelDeposit(row, 'accept') as QueueDeposit;
   const { data, error } = await supabase!.rpc('review_queue_deposit', { p_request_id: row.id, p_token: row.claim_token, p_status: status, p_actual_amount: amount, p_apply_bonus: bonus });
   if (error) throw queueError(error);
   return { ...row, ...data } as QueueDeposit;
@@ -101,6 +103,9 @@ export function ownsDeposit(row: QueueDeposit, actor: string): boolean {
 export function depositClaimLabel(row: QueueDeposit, actor: string): string {
   if (row.credited_at || row.status === 'approved') return 'Cargada';
   if (row.status === 'rejected') return 'Rechazada';
+  if (isWheelDeposit(row) && row.credit_started_at) {
+    return ownsDeposit(row, actor) ? 'Aceptada por vos' : `En acreditación por ${row.claimed_name || 'otro compañero'}`;
+  }
   if (ownsDeposit(row, actor)) return 'Tomada por vos';
   if (row.claimed_by) return `En atención por ${row.claimed_name || 'otro compañero'}`;
   return 'Disponible';

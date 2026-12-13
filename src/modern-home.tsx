@@ -94,12 +94,10 @@ function ModernWheelCard({ countdown, onClick, progress, comingSoon }: ModernWhe
     </button>
     <dialog ref={dialog} className="wheel-rules-dialog" aria-labelledby={titleId}>
       <h2 id={titleId}>Reglas de la Ruleta semanal</h2>
-      <p>La Ruleta es un plus para quienes suelen cargar más.</p>
       <ul>
-        <li><strong>Desbloqueo semanal.</strong> Alcanzá 100.000 fichas en cargas aprobadas durante la semana, sin contar los bonos.</li>
-        <li><strong>Acceso hasta el domingo.</strong> Al completar la meta, la Ruleta queda habilitada por el resto de la semana. El domingo a las 00:00, hora de Buenos Aires, la meta vuelve a cero.</li>
-        <li><strong>Giros gratis.</strong> Tenés un solo giro disponible a la vez. Al cierre de la semana, se pierde cualquier giro que haya quedado sin usar.</li>
-        <li><strong>Cuándo podés volver a girar.</strong> Como en los retiros, la espera dura 24 horas. En la Ruleta se cuenta desde el momento en que girás.</li>
+        <li><strong>Primer giro.</strong> Girá en cuanto juntes 150.000 fichas en cargas aprobadas durante la semana, sin contar los bonos.</li>
+        <li><strong>Siguientes giros.</strong> Esperá 24 horas desde el último giro. También necesitás una carga de cualquier monto que hayas hecho al menos 12 horas después de ese giro y que ya esté aprobada.</li>
+        <li><strong>Reinicio semanal.</strong> Cada domingo a las 00:00, hora de Buenos Aires, el acumulado vuelve a cero y los giros sin usar vencen.</li>
       </ul>
       <form method="dialog"><button type="submit">Entendido</button></form>
     </dialog>
@@ -127,7 +125,7 @@ export function ModernHomeBody({ name, gamesUrl = null, onDeposit, onWithdraw, o
       <ModernCard id="withdrawal" title="Retirar dinero" description="Pedí un retiro a tu cuenta" icon={<BankIcon />} onClick={onWithdraw} />
       <ModernCard id="bonuses" title="Bonos disponibles" description="Consultá los bonos para tu carga" icon={<GiftIcon />} onClick={onBonuses} />
       {wheel && <ModernWheelCard {...wheel} />}
-      <ModernCard id="chat" title="Chat de soporte" description="Escribinos si necesitás ayuda" icon={<HeadsetIcon />} onClick={onChat} />
+      <ModernCard id="chat" title="Hablá con un cajero" description="Escribinos si necesitás ayuda" icon={<HeadsetIcon />} onClick={onChat} />
     </div>
     <p className="modern-home-legal">Gana777bet.com · Solo mayores de 18 años</p>
   </>;
