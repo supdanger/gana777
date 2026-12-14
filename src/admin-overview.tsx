@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { ArrowDownToLine, ArrowUpFromLine, ArrowUpRight, MessagesSquare, UserRound } from 'lucide-react';
 import monthLoadsPanda from './assets/panda-inicio-navideno.webp';
-import monthWithdrawPanda from './assets/panda-retiros-verano-v2.webp';
+import monthWithdrawPanda from './assets/panda-retiros-ano-nuevo-chino.webp';
 import monthBonusesPanda from './assets/panda-bonos.webp';
 import { useAdminRefreshVersion } from './admin-refresh';
 import { money, supabase, type RequestRow } from './lib';
@@ -55,7 +55,7 @@ export function AdminOverview({ counts, permissions, superAdmin, navigate, note,
   useEffect(() => {
     const timer = window.setInterval(() => {
       if (document.visibilityState === 'visible') setMonthSlide(current => (current + 1) % monthCards.length);
-    }, 6000);
+    }, 12_000);
     return () => window.clearInterval(timer);
   }, []);
 

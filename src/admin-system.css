@@ -9,7 +9,6 @@
   animation: admin-brand-shine 4.5s ease-in-out infinite;
   --panel-brand-gold: #e4ca95;
   --panel-brand-shine: linear-gradient(110deg, #b79a66 0%, #e4ca95 30%, #fff0cd 48%, #e4ca95 66%, #b79a66 100%);
-  --panel-wordmark-gradient: linear-gradient(110deg, #ee6679 8%, #ef8685 30%, #e6ae8c 50%, #a7c99d 70%, #57cc92 92%);
   --panel-bg: #101010;
   --panel-sidebar: #151515;
   --panel-surface: #1b1b1b;
@@ -119,14 +118,14 @@
 .admin-shell .admin-wordmark {
   display: inline-block;
   min-width: 0;
-  color: #ee6679;
-  background: var(--panel-wordmark-gradient);
+  color: var(--panel-brand-gold);
+  background: var(--panel-brand-shine);
   background-size: 205% 100%;
   background-position: 50% 50%;
   background-clip: text;
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
-  filter: drop-shadow(0 0 4px #e6ae8c30);
+  filter: drop-shadow(0 0 4px #e4ca9530);
   animation: admin-wordmark-sweep 5.5s ease-in-out infinite alternate;
 }
 .admin-shell .admin-wordmark .is-bet { font-size: .72em; color: transparent; -webkit-text-fill-color: transparent; }
@@ -273,6 +272,21 @@
 .admin-shell .admin-content .overview-metric { grid-template-columns: minmax(0, 1fr) 30px; }
 .admin-shell .admin-content .overview-metric.is-month.has-mascot { position: relative; overflow: hidden; min-height: 148px; grid-template-columns: minmax(0, 1fr); }
 .admin-shell .admin-content .overview-metric.is-month { cursor: default; }
+.overview-metric.is-month.has-mascot::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: var(--month-card-art);
+  background-position: right 21% center;
+  background-size: min(72%, 315px) auto;
+  background-repeat: no-repeat;
+  mask-image: linear-gradient(90deg, transparent 24%, #000 66%);
+  opacity: var(--month-card-art-opacity);
+  pointer-events: none;
+}
+.overview-metric.is-month[data-month-metric='loaded']::before { background-position: right 48% center; background-size: min(80%, 350px) auto; }
+.overview-metric.is-month[data-month-metric='withdrawals']::before { background-position: right center; background-size: cover; filter: brightness(1.45); }
+.overview-metric.is-month[data-month-metric='bonuses']::before { background-position: right 27% center; background-size: min(68%, 218px) auto; }
 .overview-metric.has-mascot .overview-metric-mascot { position: absolute; z-index: 1; right: 0; bottom: 0; width: min(168px, 46%); height: 100%; object-fit: contain; object-position: right bottom; filter: drop-shadow(0 8px 16px #230d3b66); pointer-events: none; user-select: none; }
 .overview-metric.has-mascot .overview-metric-label,
 .overview-metric.has-mascot .overview-metric-footer { position: relative; z-index: 2; max-width: calc(100% - min(158px, 39%)); }
@@ -305,24 +319,27 @@
   box-shadow: none;
 }
 .admin-shell .admin-content .admin-overview .admin-overview-metrics > .overview-metric {
-  background-color: #241433;
-  background-image: linear-gradient(115deg, #21132e 0%, #382448 46%, #584066 100%);
-  background-size: 200% 100%;
-  background-position: 50% 50%;
+  background: #30203e;
 }
 .admin-shell .admin-content .admin-overview .overview-metric.is-month[data-month-metric='loaded'] {
+  --month-card-art: url('./assets/cargas-ondas-jade.webp');
+  --month-card-art-opacity: .64;
   background: linear-gradient(115deg, #0d2e27, #145442 52%, #206d51);
   color: #f0fff7;
 }
 .overview-metric.is-month[data-month-metric='loaded'] .overview-metric-label { color: #dcf3e7; }
 .overview-metric.is-month[data-month-metric='loaded'] .overview-metric-label small { color: #aed9c5; }
 .admin-shell .admin-content .admin-overview .overview-metric.is-month[data-month-metric='withdrawals'] {
+  --month-card-art: url('./assets/retiros-brocado-burdeos.webp');
+  --month-card-art-opacity: .62;
   background: linear-gradient(115deg, #3c121c, #631e2b 52%, #862b39);
   color: #fff3f4;
 }
 .overview-metric.is-month[data-month-metric='withdrawals'] .overview-metric-label { color: #f9dce1; }
 .overview-metric.is-month[data-month-metric='withdrawals'] .overview-metric-label small { color: #ebbac4; }
 .admin-shell .admin-content .admin-overview .overview-metric.is-month[data-month-metric='bonuses'] {
+  --month-card-art: url('./assets/bonos-sello-cobre.webp');
+  --month-card-art-opacity: .36;
   background: linear-gradient(115deg, #4b2119, #77361d 52%, #974722);
   color: #fff4eb;
 }
@@ -365,10 +382,6 @@
   .admin-shell .admin-overview :is(.bonus-counter-grid .card, .bonus-counter-totals .card):hover {
     transform: translateY(-2px);
     background: var(--panel-surface-raised);
-  }
-  @keyframes admin-violet-card-gradient {
-    from { background-position: 0% 50%; }
-    to { background-position: 100% 50%; }
   }
   .admin-shell .admin-overview :is(.overview-metric, .bonus-counter-grid .card, .bonus-counter-totals .card, .bonus-shift-history, .deposit-leaderboard, .deposit-leaderboard-list li) {
     background-image: linear-gradient(115deg, #171717 0%, #202020 50%, #292929 100%);
@@ -792,9 +805,6 @@ html:has(.attention-shell), body:has(.attention-shell) { height: 100dvh; min-hei
 .admin-shell ::-webkit-scrollbar-thumb { border-radius: 10px; background: #51465e; }
 @media (prefers-reduced-motion: no-preference) {
   .admin-shell .admin-overview :is(.overview-metric, .bonus-counter-grid .card, .bonus-counter-totals .card, .bonus-shift-history, .deposit-leaderboard, .deposit-leaderboard-list li) { background-image: none; animation: admin-data-card-enter .28s ease-out both; }
-  .admin-shell .admin-overview .admin-overview-metrics > .overview-metric {
-    animation: admin-data-card-enter .28s ease-out both, admin-violet-card-gradient 7s ease-in-out infinite alternate;
-  }
 }
 .admin-shell.attention-shell .admin-chat-actions :is(.admin-chat-complete, .admin-chat-reopen) { border-color: transparent; }
 
