@@ -1576,8 +1576,7 @@ function App() {
       {adminApp && page === 'external-chat-admin' && (demo || staffContext.superAdmin) && <AdminExternalChatSettings demo={demo} />}
     </>}
   </AsyncView>;
-  const staffAvatarUrl = staffContext.avatarPath && supabase ? supabase.storage.from('cashier-avatars').getPublicUrl(staffContext.avatarPath).data.publicUrl : null;
-  if (adminApp) return <AsyncView viewKey={`admin-shell:${userId}`}><AdminRefreshProvider scopes={adminLiveVersions} version={adminRefresh} refresh={refreshAdmin}><AdminShell liveStatus={adminLiveStatus} page={page} counts={pendingCounts} permissions={demo ? allStaffPermissions : staffContext.permissions} superAdmin={demo || staffContext.superAdmin} staffName={demo ? 'Superadministrador' : staffContext.displayName || name} avatarUrl={staffAvatarUrl} busy={busy} navigate={navigate} logout={() => void logout()} onRefresh={refreshAdmin}>{content}</AdminShell></AdminRefreshProvider></AsyncView>;
+  if (adminApp) return <AsyncView viewKey={`admin-shell:${userId}`}><AdminRefreshProvider scopes={adminLiveVersions} version={adminRefresh} refresh={refreshAdmin}><AdminShell liveStatus={adminLiveStatus} page={page} counts={pendingCounts} permissions={demo ? allStaffPermissions : staffContext.permissions} superAdmin={demo || staffContext.superAdmin} busy={busy} navigate={navigate} logout={() => void logout()} onRefresh={refreshAdmin}>{content}</AdminShell></AdminRefreshProvider></AsyncView>;
   const surface = themeSurface(settings, path => supabase?.storage.from('app-assets').getPublicUrl(path).data.publicUrl ?? null);
   return <div className={`app user-app page-${page} ${surface.className}`} style={surface.style}>
     <UserHeader page={page} navigate={navigate} name={name} />

@@ -343,7 +343,7 @@ try {
   const livePlan = { offers: [], now: '2026-11-07T12:00:00Z', realtimeEnabled: true, liveVersions: {} };
   const liveApp = await openApp(true, false, null, livePlan, { sends: [] });
   const livePage = liveApp.page;
-  await livePage.locator('.admin-live-status.is-live').waitFor();
+  await livePage.locator('.admin-shell[data-live-status="live"]').waitFor();
   await livePage.locator('.bonus-counter-totals').waitFor();
   await livePage.getByText('Todavía no hay cargas acreditadas en este período.', { exact: true }).waitFor();
   await livePage.waitForTimeout(100);
@@ -391,7 +391,7 @@ try {
   assert.equal(resume.filter(c=>c.path.endsWith('/admin_inbox_totals')).length,1);
   mark=liveApp.calls.length;livePlan.liveVersions.chat=300;livePlan.breakConnection();
   for(let attempt=0;attempt<5;attempt++){await livePage.clock.runFor(1500);await livePage.waitForTimeout(100);if(livePlan.socketConnections>1)break;}
-  await livePage.locator('.admin-live-status.is-live').waitFor();
+  await livePage.locator('.admin-shell[data-live-status="live"]').waitFor();
   await livePage.clock.runFor(1000);await livePage.waitForTimeout(150);
   const reconnect=liveApp.calls.slice(mark);
   assert.ok(reconnect.some(c=>c.path.endsWith('/admin_live_signals')),'Reconectar verifica las versiones perdidas');

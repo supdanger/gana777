@@ -136,12 +136,6 @@ article.theme-preset:hover:not(.active) { border-color: var(--panel-border); bac
 .admin-topbar small { color: var(--panel-muted); font-size: 9px; font-weight: 800; letter-spacing: .1em; line-height: 1.2; text-transform: uppercase; }
 .admin-topbar strong { margin-top: 3px; overflow: hidden; color: var(--panel-text); font-size: 19px; line-height: 1.15; text-overflow: ellipsis; white-space: nowrap; }
 .admin-menu-toggle { display: none; width: 42px; height: 42px; padding: 9px; border-radius: 9px; }
-.admin-staff-identity { display: flex; align-items: center; gap: 9px; min-width: 0; }
-.admin-staff-avatar { display: grid; place-items: center; width: 36px; height: 36px; overflow: hidden; flex-shrink: 0; border: 1px solid var(--panel-accent-border); border-radius: 50%; background: var(--panel-surface); color: var(--panel-accent-text); font-size: 14px; font-weight: 900; }
-.admin-staff-avatar img { width: 100%; height: 100%; object-fit: cover; }
-.admin-staff-identity > span:last-child { min-width: 0; }
-.admin-topbar .admin-staff-identity strong { margin: 0; max-width: 180px; color: var(--panel-text); font-size: 12px; text-overflow: ellipsis; }
-.admin-topbar .admin-staff-identity small { margin-top: 2px; color: var(--panel-muted); font-size: 8px; letter-spacing: .06em; }
 .admin-shell .admin-content { width: 100%; max-width: 1480px; min-height: calc(100dvh - 70px); margin: 0 auto; padding: 28px clamp(20px, 3vw, 42px) 32px; }
 .admin-menu-backdrop { display: none; }
 
@@ -577,7 +571,6 @@ article.theme-preset:hover:not(.active) { border-color: var(--panel-border); bac
 }
 
 @media (max-width: 430px) {
-  .admin-staff-identity > span:last-child { display: none; }
   .admin-topbar strong { font-size: 17px; }
 }
 
@@ -694,10 +687,6 @@ article.theme-preset:hover:not(.active) { border-color: var(--panel-border); bac
 }
 .admin-topbar small { color: var(--panel-muted); font-size: 10px; }
 .admin-topbar strong { margin-top: 4px; font-size: 21px; }
-.admin-staff-identity { gap: 11px; padding: 6px 9px 6px 7px; border: 1px solid var(--panel-border); border-radius: 999px; background: var(--panel-surface); }
-.admin-staff-avatar { width: 40px; height: 40px; border-color: var(--panel-border); background: var(--panel-surface); color: var(--panel-accent-text); }
-.admin-topbar .admin-staff-identity strong { font-size: 13px; }
-.admin-topbar .admin-staff-identity small { color: var(--panel-muted); font-size: 9px; }
 .admin-shell .admin-content { max-width: 1440px; min-height: calc(100dvh - 80px); padding: 36px clamp(24px, 3.2vw, 52px) 48px; }
 
 .admin-content h1,
@@ -1150,8 +1139,6 @@ a.chat-entry-link:hover { filter: brightness(1.08); }
   .admin-shell .admin-content { padding-top: 24px; }
   .admin-topbar > div:first-of-type small { font-size: 9px; }
   .admin-topbar > div:first-of-type strong { font-size: 19px; }
-  .admin-staff-identity { padding: 3px; border: 0; background: transparent; }
-  .admin-staff-avatar { width: 38px; height: 38px; }
   .admin-content h1,
   .admin-content .loads-heading h1,
   .admin-content .welcome h1,
@@ -1859,9 +1846,7 @@ a.chat-entry-link:hover { filter: brightness(1.08); }
 .admin-nav-count { border-color: var(--panel-border); background: var(--panel-surface-inset); color: var(--panel-muted); }
 .admin-nav-count.has-pending { border-color: var(--panel-danger-border); background: linear-gradient(180deg, var(--panel-danger-bg), var(--panel-danger-bg)); color: var(--panel-text); }
 .admin-topbar { border-bottom-color: var(--panel-border); background: color-mix(in srgb, var(--panel-surface-inset) 93%, transparent); }
-.admin-topbar small, .admin-topbar .admin-staff-identity small { color: var(--panel-muted); }
-.admin-staff-identity { border-color: var(--panel-border); background: var(--panel-surface-inset); }
-.admin-staff-avatar { border-color: var(--panel-border); background: var(--panel-surface); color: var(--panel-muted); }
+.admin-topbar small { color: var(--panel-muted); }
 .admin-content .welcome::before, .account-heading > div::before { background: var(--panel-accent-strong); }
 .admin-content .welcome h1 span,
 .themes-admin .page-title h1,

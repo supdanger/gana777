@@ -12,11 +12,13 @@ import {
 import { titles, type Page } from './user-shell';
 import { canOpenAdminPage, type StaffPermissions } from './staff';
 
-function PanelWordmark() {
-  return <span className="admin-wordmark" aria-hidden="true">GANA777<span className="is-bet">bet</span><span className="is-role">PANEL</span></span>;
-}
-function PanelHomeBrand({ onHome }: { onHome: () => void }) {
-  return <button type="button" className="admin-home-brand" onClick={onHome} aria-label="GANA777bet Panel. Ir a Inicio"><PanelWordmark /></button>;
+function PanelHomeBrand({ onHome, showDomain = false }: { onHome: () => void; showDomain?: boolean }) {
+  const label = showDomain ? 'GANA777bet.com. Ir a Inicio' : 'GANA777bet Panel. Ir a Inicio';
+  return <button type="button" className="admin-home-brand" onClick={onHome} aria-label={label}>
+    <span className="admin-wordmark" aria-hidden="true">
+      {showDomain ? 'GANA777bet.com' : <>GANA777<span className="is-bet">bet</span><span className="is-role">PANEL</span></>}
+    </span>
+  </button>;
 }
 
 const garlandLights = [
@@ -103,9 +105,9 @@ function sectionLabel(page: Page): string {
   return groups.find(group => group.items.some(item => item.page === page))?.label ?? 'Panel';
 }
 
-export function AdminShell({ liveStatus, page, counts, permissions, superAdmin, staffName, avatarUrl, busy, navigate, logout, onRefresh, children }: {
+export function AdminShell({ liveStatus, page, counts, permissions, superAdmin, busy, navigate, logout, onRefresh, children }: {
   liveStatus: AdminLiveStatus; page: Page; counts: PendingCounts; permissions: StaffPermissions; superAdmin: boolean;
-  staffName: string; avatarUrl: string | null; busy: boolean; navigate: (page: Page) => void;
+  busy: boolean; navigate: (page: Page) => void;
   logout: () => void; onRefresh: () => void; children: ReactNode;
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -155,7 +157,7 @@ export function AdminShell({ liveStatus, page, counts, permissions, superAdmin, 
     canOpenAdminPage(item.page, permissions, superAdmin) && (!query || `${item.label ?? titles[item.page]} ${group.label} ${group.label === 'Atención' ? 'chat jugadores externo solicitudes accesos' : ''}`.toLocaleLowerCase('es').includes(query)),
   ) })).filter(group => group.items.length > 0);
 
-  return <div className={`admin-shell${attention ? ' attention-shell' : ''}`}>
+  return <div className={`admin-shell${attention ? ' attention-shell' : ''}`} data-live-status={liveStatus}>
     <a className="admin-skip-link" href="#admin-main-content">Ir al contenido</a>
     <button className={`admin-menu-backdrop ${menuOpen ? 'visible' : ''}`} aria-label="Cerrar menú" aria-hidden={!menuOpen} tabIndex={menuOpen ? 0 : -1} onClick={closeMenu} />
     <aside ref={sidebar} id="admin-sidebar" className={`admin-sidebar ${menuOpen ? 'open' : ''}`} aria-label="Menú del panel" inert={compact && !menuOpen}>
@@ -177,16 +179,20 @@ export function AdminShell({ liveStatus, page, counts, permissions, superAdmin, 
         {!visibleGroups.length && <p className="admin-menu-empty">No hay secciones con ese nombre.</p>}
       </nav>
       <div className="admin-sidebar-footer">
+        <button type="button" className="admin-refresh" disabled={busy} onClick={onRefresh}><RefreshCw size={16} aria-hidden="true" /><span>Actualizar</span></button>
         <button className="admin-logout" disabled={busy} onClick={logout}><LogOut aria-hidden="true" /><span>Salir</span></button>
       </div>
     </aside>
     <section className="admin-workspace">
       <header className="admin-topbar">
         <button ref={menuButton} className="admin-menu-toggle" aria-label="Abrir menú" aria-expanded={menuOpen} aria-controls="admin-sidebar" onClick={() => setMenuOpen(true)}><Menu /></button>
-        <div className="admin-breadcrumb"><PanelHomeBrand onHome={() => go('home')} />{attention ? <h1 className="admin-attention-title">Centro de atención</h1> : <strong>{page === 'external-chat-admin' ? 'Opciones de chat' : titles[page]}</strong>}</div>
-        <span className={`admin-live-status is-${liveStatus}`} role="status" title={liveStatus === 'live' ? 'Los cambios llegan automáticamente. No se consultan novedades periódicamente.' : liveStatus === 'demo' ? 'Vista previa sin conexión a datos reales.' : 'La conexión se está recuperando. Podés usar Actualizar como respaldo.'}><i aria-hidden="true" /><span>{liveStatus === 'live' ? 'En vivo' : liveStatus === 'connecting' ? 'Conectando' : liveStatus === 'demo' ? 'Vista previa' : 'Reconectando'}</span></span>
-        <button type="button" className="admin-refresh" disabled={busy} onClick={onRefresh} title="Actualizar los datos del panel"><RefreshCw size={15} aria-hidden="true" /><span>Actualizar</span></button>
-        <div className="admin-staff-identity"><span className="admin-staff-avatar">{avatarUrl ? <img src={avatarUrl} alt="" /> : staffName.slice(0, 1).toUpperCase()}</span><span><strong>{staffName}</strong><small>{superAdmin ? 'Superadministrador' : 'Cajero'}</small></span></div>
+        {page === 'home' ? <div className="admin-breadcrumb admin-home-breadcrumb">
+          <strong>{titles.home}</strong>
+          <PanelHomeBrand onHome={() => go('home')} showDomain />
+        </div> : <div className="admin-breadcrumb">
+          <PanelHomeBrand onHome={() => go('home')} />
+          {attention ? <h1 className="admin-attention-title">Centro de atención</h1> : <strong>{page === 'external-chat-admin' ? 'Opciones de chat' : titles[page]}</strong>}
+        </div>}
       </header>
       {page === 'home' && <HomeGarland />}
       <main id="admin-main-content" tabIndex={-1} className={`app admin admin-content page-${page}`}>{attention ? <AttentionCenter page={page} counts={counts} permissions={permissions} superAdmin={superAdmin} navigate={go}>{children}</AttentionCenter> : children}</main>

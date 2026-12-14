@@ -22,9 +22,8 @@ actualización. Una pestaña oculta conserva las secciones pendientes y actualiz
 una vez al volver. Las consultas activas anteriores se cancelan o descartan para
 evitar resultados fuera de orden.
 
-El encabezado indica En vivo, Conectando o Reconectando. Actualizar permanece
-como respaldo manual. Si el canal está caído, se muestra la desconexión y el
-cliente Realtime intenta reconectar; no se agrega un sondeo HTTP repetitivo.
+El botón **Actualizar**, al pie del menú lateral, permite recargar los datos
+manualmente. Si el canal se interrumpe, el cliente Realtime intenta reconectar.
 
 ## Alcance
 

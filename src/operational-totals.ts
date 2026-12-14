@@ -1,7 +1,12 @@
+import { creditAmounts } from './amounts.ts';
+
 export const operationalTimeZone = 'America/Asuncion';
 
-export type OperationalMonthTotals = { loaded: number; withdrawals: number };
-export type OperationalDeposit = { status: string; amount: number; approvedAt: string | null };
+export type OperationalMonthTotals = { loaded: number; withdrawals: number; bonuses: number | null };
+export type OperationalDeposit = {
+  status: string; amount: number; creditedAt: string | null;
+  bonusPercent?: number; bonusAmount?: number; bonusRewardType?: 'cash' | 'free_spins';
+};
 export type OperationalWithdrawal = { amount: number; paidAt: string | null };
 
 function zoneOffsetMinutes(timeZone: string, instant: Date) {
@@ -37,17 +42,25 @@ function inOperationalMonth(value: string | null, start: Date, end: Date) {
 export function summarizeOperationalMonth(deposits: readonly OperationalDeposit[], withdrawals: readonly OperationalWithdrawal[], now = new Date()): OperationalMonthTotals {
   const start = operationalMonthStart(now);
   const end = operationalMonthStart(new Date(start.getTime() + 32 * 24 * 60 * 60 * 1000));
+  const credited = deposits.filter(row => row.status === 'approved' && inOperationalMonth(row.creditedAt, start, end));
+  const bonusCents = credited.reduce((sum, row) => {
+    if (row.bonusRewardType === 'free_spins') return sum;
+    const { bonus } = creditAmounts(row.amount, row.bonusPercent ?? 0, row.bonusAmount);
+    return sum + Math.round(bonus * 100);
+  }, 0);
   return {
-    loaded: deposits.reduce((sum, row) => sum + (row.status === 'approved' && inOperationalMonth(row.approvedAt, start, end) ? Number(row.amount) || 0 : 0), 0),
+    loaded: credited.reduce((sum, row) => sum + (Number(row.amount) || 0), 0),
     withdrawals: withdrawals.reduce((sum, row) => sum + (inOperationalMonth(row.paidAt, start, end) ? Number(row.amount) || 0 : 0), 0),
+    bonuses: bonusCents / 100,
   };
 }
 
 export function readOperationalMonthTotals(data: unknown): OperationalMonthTotals | null {
   if (!data || typeof data !== 'object' || Array.isArray(data)) return null;
-  const row = data as { loaded?: unknown; withdrawals?: unknown };
+  const row = data as { loaded?: unknown; withdrawals?: unknown; bonuses?: unknown };
   const loaded = Number(row.loaded);
   const withdrawals = Number(row.withdrawals);
   if (!Number.isFinite(loaded) || !Number.isFinite(withdrawals)) return null;
-  return { loaded, withdrawals };
+  const bonuses = typeof row.bonuses === 'number' || (typeof row.bonuses === 'string' && row.bonuses.trim()) ? Number(row.bonuses) : NaN;
+  return { loaded, withdrawals, bonuses: Number.isFinite(bonuses) ? bonuses : null };
 }

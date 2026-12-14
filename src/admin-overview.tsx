@@ -2,17 +2,23 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { ArrowDownToLine, ArrowUpFromLine, ArrowUpRight, MessagesSquare, UserRound } from 'lucide-react';
 import monthLoadsPanda from './assets/panda-inicio-navideno.webp';
 import monthWithdrawPanda from './assets/panda-retiros-verano-v2.webp';
+import monthBonusesPanda from './assets/panda-bonos.webp';
 import { useAdminRefreshVersion } from './admin-refresh';
-import { money, supabase } from './lib';
+import { money, supabase, type RequestRow } from './lib';
 import { operationalMonthLabel, readOperationalMonthTotals, summarizeOperationalMonth, type OperationalMonthTotals } from './operational-totals';
 import { canOpenAdminPage, type StaffPermissions } from './staff';
 import type { Page } from './user-shell';
 
 type Counts = { deposit: number; withdrawal: number; chat: number; externalChat: number; access: number };
-type PreviewRow = { kind: 'deposit' | 'withdrawal'; status: string; amount: number; approved_at: string | null };
+type PreviewRow = Pick<RequestRow, 'kind' | 'status' | 'amount' | 'approved_at' | 'credited_at' | 'bonus_percent' | 'bonus_amount' | 'bonus_reward_type'>;
 type PreviewPart = { amount: number; paid_at: string | null };
 const emptyPreviewRequests: readonly PreviewRow[] = [];
 const emptyPreviewParts: readonly PreviewPart[] = [];
+const monthCards = [
+  { key: 'loaded', title: 'Cargado en el mes', detail: 'Sin bonos', mascot: monthLoadsPanda },
+  { key: 'withdrawals', title: 'Retiros en el mes', detail: 'Pagados', mascot: monthWithdrawPanda },
+  { key: 'bonuses', title: 'Bonos en el mes', detail: 'Acreditados', mascot: monthBonusesPanda },
+] as const;
 const snowflakes = [
   { left: '2%', size: 2, opacity: 0.35, duration: '11.5s', delay: '-2.1s', drift: '8px' },
   { left: '7%', size: 2, opacity: 0.55, duration: '9.2s', delay: '-6.4s', drift: '-6px' },
@@ -41,13 +47,26 @@ export function AdminOverview({ counts, permissions, superAdmin, navigate, note,
   demo?: boolean; previewRequests?: readonly PreviewRow[]; previewParts?: readonly PreviewPart[];
 }) {
   const can = (page: Page) => canOpenAdminPage(page, permissions, superAdmin);
-  const refreshVersion = useAdminRefreshVersion();
+  const refreshVersion = useAdminRefreshVersion('home');
   const [monthTotals, setMonthTotals] = useState<OperationalMonthTotals | null>(null);
   const [monthState, setMonthState] = useState<'loading' | 'ready' | 'missing' | 'error'>(demo ? 'ready' : 'loading');
+  const [monthSlide, setMonthSlide] = useState(0);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') setMonthSlide(current => (current + 1) % monthCards.length);
+    }, 6000);
+    return () => window.clearInterval(timer);
+  }, []);
+
   useEffect(() => {
     if (demo) {
       setMonthTotals(summarizeOperationalMonth(
-        previewRequests.filter(row => row.kind === 'deposit').map(row => ({ status: row.status, amount: row.amount, approvedAt: row.approved_at })),
+        previewRequests.filter(row => row.kind === 'deposit').map(row => ({
+          status: row.status, amount: row.amount,
+          creditedAt: row.credited_at === undefined ? row.approved_at : row.credited_at,
+          bonusPercent: row.bonus_percent, bonusAmount: row.bonus_amount, bonusRewardType: row.bonus_reward_type,
+        })),
         previewParts.map(part => ({ amount: part.amount, paidAt: part.paid_at })),
       ));
       setMonthState('ready');
@@ -74,26 +93,33 @@ export function AdminOverview({ counts, permissions, superAdmin, navigate, note,
   ].filter(card => card.visible);
   const date = new Intl.DateTimeFormat('es-PY', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'America/Asuncion' }).format(new Date());
   const monthName = operationalMonthLabel();
-  const monthCards = [
-    { page: 'deposit' as Page, title: 'Cargado en el mes', note: 'Sin bonos', value: monthTotals?.loaded, mascot: monthLoadsPanda },
-    { page: 'withdrawal' as Page, title: 'Retiros en el mes', note: 'Pagados', value: monthTotals?.withdrawals, mascot: monthWithdrawPanda },
-  ];
-  const monthValue = (value: number | undefined) => monthState === 'loading' ? '…' : monthState === 'ready' && value !== undefined ? money(value) : '—';
+  const visibleMonthCards = [monthCards[monthSlide], monthCards[(monthSlide + 1) % monthCards.length]];
+  const monthValue = (key: keyof OperationalMonthTotals) => {
+    const value = monthTotals?.[key];
+    return typeof value === 'number' ? money(value) : monthState === 'loading' ? '…' : '—';
+  };
   return <section className="admin-overview" aria-labelledby="admin-overview-title">
     <div className="admin-overview-heading">
       <div className="overview-snow" aria-hidden="true">{snowflakes.map(flake => <span key={flake.left} style={{ left: flake.left, width: flake.size, height: flake.size, opacity: flake.opacity, animationDuration: flake.duration, animationDelay: flake.delay, ['--drift' as string]: flake.drift }} />)}</div>
       <div><h1 id="admin-overview-title">Resumen operativo</h1></div><span className="admin-overview-date">{date}</span></div>
     {note}
-    <div className="admin-overview-metrics admin-overview-month">{monthCards.map(({ page, title, note: detail, value, mascot }) => {
-      const label = `${title}, ${detail.toLowerCase()}, ${monthName}: ${monthValue(value)}`;
-      return <div className="overview-metric is-month has-mascot" key={page} role="group" aria-label={label}>
-        <img className="overview-metric-mascot" src={mascot} alt="" aria-hidden="true" draggable={false} />
-        <span className="overview-metric-label">{title}<small>{detail}</small></span>
-        <span className="overview-metric-footer"><strong className="overview-metric-value">{monthValue(value)}</strong></span>
-      </div>;
-    })}</div>
+    <section className="admin-overview-month" aria-label={`Totales de ${monthName}`}>
+      <dl className="sr-only">
+        {monthCards.map(({ key, title, detail }) => <div key={key}>
+          <dt>{title} · {detail}</dt><dd>{monthValue(key)}</dd>
+        </div>)}
+      </dl>
+      <div className="admin-overview-month-cards" key={monthSlide} aria-hidden="true">
+        {visibleMonthCards.map(({ key, title, detail, mascot }) => <div className="overview-metric is-month has-mascot" data-month-metric={key} key={key}>
+          <img className="overview-metric-mascot" src={mascot} alt="" draggable={false} />
+          <span className="overview-metric-label">{title}<small>{detail}</small></span>
+          <span className="overview-metric-footer"><strong className="overview-metric-value">{monthValue(key)}</strong></span>
+        </div>)}
+      </div>
+    </section>
     {monthState === 'missing' && <p className="overview-month-status">El total del mes aparece cuando la base tiene la migración 117.</p>}
-    {monthState === 'error' && <p className="overview-month-status">No pudimos calcular el mes. Usá Actualizar para reintentar.</p>}
+    {monthState === 'ready' && monthTotals?.bonuses === null && <p className="overview-month-status">El total de bonos aparece cuando la base tiene la migración 120.</p>}
+    {monthState === 'error' && <p className="overview-month-status">No pudimos calcular el mes. Usá Actualizar en el menú para reintentar.</p>}
     <div className="admin-overview-metrics">{cards.map(({ page, title, value, Icon }) => <button type="button" className={`overview-metric${value > 0 ? ' has-pending' : ''}`} key={page} onClick={() => navigate(page)} aria-label={`${title}: ${value}. Abrir sección`}>
       <span className="overview-metric-label">{title}</span><span className="overview-metric-icon"><Icon size={16} aria-hidden="true" /></span>
       <span className="overview-metric-footer"><strong className="overview-metric-value">{value}</strong><span className="overview-metric-action">Ver sección<ArrowUpRight size={13} aria-hidden="true" /></span></span>

@@ -9,6 +9,7 @@
   animation: admin-brand-shine 4.5s ease-in-out infinite;
   --panel-brand-gold: #e4ca95;
   --panel-brand-shine: linear-gradient(110deg, #b79a66 0%, #e4ca95 30%, #fff0cd 48%, #e4ca95 66%, #b79a66 100%);
+  --panel-wordmark-gradient: linear-gradient(110deg, #ee6679 8%, #ef8685 30%, #e6ae8c 50%, #a7c99d 70%, #57cc92 92%);
   --panel-bg: #101010;
   --panel-sidebar: #151515;
   --panel-surface: #1b1b1b;
@@ -88,9 +89,10 @@
 .admin-shell .admin-nav-count.has-pending { min-width: 23px; height: 20px; border: 0; border-radius: 5px; background: var(--panel-warning-solid); color: #1a1203; box-shadow: none; font-size: 10px; font-weight: 750; }
 .admin-menu-empty { padding: 16px 10px; color: var(--panel-muted); font-size: 12px; }
 .admin-sidebar-footer { flex: 0 0 auto; padding-top: 12px; border-top: 1px solid var(--panel-border-soft); }
-.admin-shell .admin-logout { min-height: 36px; margin-top: 7px; padding: 8px 10px; border: 0; border-radius: 7px; background: transparent; color: var(--panel-muted); font-size: 12px; font-weight: 500; }
+.admin-shell .admin-sidebar-footer button { display: flex; align-items: center; justify-content: flex-start; gap: 9px; width: 100%; min-height: 36px; margin-top: 7px; padding: 8px 10px; border: 0; border-radius: 7px; background: transparent; color: var(--panel-muted); font-size: 12px; font-weight: 500; }
 .admin-shell .admin-logout:hover { background: var(--panel-danger-bg); color: var(--panel-danger); }
-.admin-shell .admin-logout svg { width: 16px; height: 16px; }
+.admin-shell .admin-sidebar-footer button svg { width: 16px; height: 16px; }
+.admin-shell .admin-refresh:hover:not(:disabled) { background: var(--panel-hover); color: var(--panel-text); }
 
 .admin-shell .admin-topbar { min-height: 76px; gap: 18px; padding: 12px clamp(20px, 3vw, 40px); border-bottom: 1px solid var(--panel-border-soft); background: var(--panel-bg); box-shadow: none; backdrop-filter: none; }
 .admin-garland { position: sticky; top: 74px; z-index: 34; height: 58px; margin: -14px 0 0; background: var(--panel-bg); pointer-events: none; }
@@ -111,21 +113,34 @@
 .admin-shell .admin-breadcrumb > strong { margin-top: 2px; color: var(--panel-text); font-size: 18px; font-weight: 600; line-height: 1.4; }
 .admin-shell .admin-home-brand { display: inline-flex; align-items: baseline; max-width: 100%; margin: 0; padding: 0; border: 0; background: transparent; box-shadow: none; color: #fff; font-size: clamp(20px, 2vw, 28px); font-style: italic; font-weight: 900; letter-spacing: -1px; line-height: 1; }
 .admin-shell .admin-home-brand:hover, .admin-shell .admin-home-brand:focus-visible { border-color: transparent; background: transparent; transform: none; }
-.admin-shell .admin-wordmark { display: inline-block; min-width: 0; color: var(--panel-brand-gold); background: var(--panel-brand-shine); background-size: 250% 100%; background-clip: text; -webkit-background-clip: text; -webkit-text-fill-color: transparent; filter: drop-shadow(0 0 6px #e4ca9540); background-position: var(--panel-brand-position) 50%; }
+.admin-shell .admin-home-breadcrumb { display: flex; align-items: baseline; gap: clamp(12px, 2vw, 22px); }
+.admin-shell .admin-home-breadcrumb > strong { margin-top: 0; }
+.admin-shell .admin-topbar .admin-home-breadcrumb .admin-home-brand { font-size: clamp(22px, 3.4vw, 38px); white-space: nowrap; }
+.admin-shell .admin-wordmark {
+  display: inline-block;
+  min-width: 0;
+  color: #ee6679;
+  background: var(--panel-wordmark-gradient);
+  background-size: 205% 100%;
+  background-position: 50% 50%;
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 0 4px #e6ae8c30);
+  animation: admin-wordmark-sweep 5.5s ease-in-out infinite alternate;
+}
 .admin-shell .admin-wordmark .is-bet { font-size: .72em; color: transparent; -webkit-text-fill-color: transparent; }
 .admin-shell .admin-wordmark .is-role { margin-left: 8px; font-size: .4em; font-style: normal; font-weight: 800; letter-spacing: .14em; color: transparent; -webkit-text-fill-color: transparent; }
 .admin-shell .admin-sidebar-brand .admin-home-brand { font-size: 22px; }
 @keyframes admin-brand-shine { 0%, 20% { --panel-brand-position: 100%; } 80%, 100% { --panel-brand-position: 0%; } }
+@keyframes admin-wordmark-sweep {
+  from { background-position: 0% 50%; }
+  to { background-position: 100% 50%; }
+}
 @media (prefers-reduced-motion: reduce) {
   .admin-shell { animation: none; --panel-brand-position: 50%; }
   .admin-shell .admin-wordmark { animation: none; }
 }
-.admin-shell .admin-refresh { display: inline-flex; align-items: center; gap: 7px; min-height: 36px; margin: 0; padding: 8px 12px; border: 1px solid var(--panel-border); border-radius: 7px; background: var(--panel-surface); color: var(--panel-text); box-shadow: none; font-size: 12px; font-weight: 500; }
-.admin-shell .admin-refresh:hover:not(:disabled) { border-color: var(--panel-accent-border); background: var(--panel-surface-raised); }
-.admin-shell .admin-staff-identity { gap: 9px; padding: 0 0 0 18px; border: 0; border-left: 1px solid var(--panel-border); border-radius: 0; background: transparent; }
-.admin-shell .admin-staff-avatar { width: 33px; height: 33px; border: 1px solid var(--panel-border); border-radius: 9px; background: var(--panel-surface-raised); color: var(--panel-accent-text); font-size: 13px; font-weight: 600; }
-.admin-shell .admin-topbar .admin-staff-identity strong { color: var(--panel-text); font-size: 12px; font-weight: 500; }
-.admin-shell .admin-topbar .admin-staff-identity small { margin-top: 3px; color: var(--panel-subtle); font-size: 10px; font-weight: 400; letter-spacing: 0; text-transform: none; }
 :where(.admin-shell) button { border-color: var(--panel-border); }
 :where(.admin-shell) button:hover { border-color: var(--panel-accent-border); background: var(--panel-hover); }
 .admin-shell .admin-content { width: 100%; max-width: 1500px; min-height: calc(100dvh - 76px); padding: 26px clamp(20px, 3vw, 40px) 40px; outline: none; }
@@ -179,12 +194,13 @@
 @media (prefers-reduced-motion: reduce) { .overview-snow { display: none; } }
 .admin-overview-date { padding-top: 5px; color: var(--panel-subtle); font-size: 12px; text-align: right; text-transform: capitalize; }
 .admin-overview-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; margin-bottom: 24px; }
-.admin-overview-month { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-bottom: 14px; }
+.admin-overview-month { overflow: clip; margin-bottom: 14px; }
+.admin-overview-month-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 .overview-metric.is-month .overview-metric-label small { display: block; margin-top: 2px; color: var(--panel-subtle); font-size: 11px; font-weight: 400; }
 .overview-metric.is-month .overview-metric-value { font-size: clamp(16px, 2.2vw, 28px); font-variant-numeric: tabular-nums; }
 .overview-month-status { margin: -6px 0 18px; color: var(--panel-subtle); font-size: 12px; }
 .admin-shell .admin-content .overview-metric { display: grid; grid-template-columns: 1fr auto; gap: 16px 12px; min-width: 0; padding: 18px; border: 1px solid var(--panel-border); border-radius: 10px; background: var(--panel-surface); color: var(--panel-text); text-align: left; box-shadow: none; }
-.admin-shell .admin-content .overview-metric:hover:not(:disabled):not(.is-month) { border-color: var(--panel-accent-border); background: var(--panel-surface-raised); }
+.admin-shell .admin-content .overview-metric:hover:not(:disabled):not(.is-month) { border-color: var(--panel-accent-border); filter: brightness(1.14); }
 .overview-metric-label { align-self: center; color: var(--panel-muted); font-size: 12px; font-weight: 500; }
 .overview-metric-icon { display: grid; width: 30px; height: 30px; place-items: center; border: 1px solid var(--panel-border-soft); border-radius: 7px; background: var(--panel-surface-inset); color: var(--panel-subtle); }
 .overview-metric-value { font-size: 32px; font-weight: 600; letter-spacing: -.04em; line-height: 1; }
@@ -231,14 +247,10 @@
   .admin-shell .admin-breadcrumb > small { font-size: 10px; }
   .admin-shell .admin-breadcrumb > strong { font-size: 16px; }
   .admin-shell .admin-content { min-height: calc(100dvh - 68px); padding: 20px 16px 32px; }
-  .admin-shell .admin-staff-identity { padding-left: 10px; }
-  .admin-shell .admin-staff-identity > span:last-child { display: none; }
-  .admin-shell .admin-refresh { width: 36px; min-height: 36px; justify-content: center; margin-left: 0; padding: 7px; }
-  .admin-shell .admin-refresh span { display: none; }
   .admin-overview-heading { display: block; margin-bottom: 20px; }
   .admin-overview-date { display: block; margin-top: 10px; text-align: left; font-size: 11px; }
   .admin-overview-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-  .admin-overview-month { position: static; grid-template-columns: minmax(0, 1fr); margin-bottom: 14px; padding: 0; }
+  .admin-overview-month-cards { gap: 10px; }
   .admin-shell .admin-content .overview-metric { padding: 14px; gap: 13px 6px; }
   .overview-metric-label { font-size: 11px; }
   .overview-metric-icon { width: 25px; height: 25px; }
@@ -263,7 +275,7 @@
 .admin-shell .admin-content .overview-metric.is-month { cursor: default; }
 .overview-metric.has-mascot .overview-metric-mascot { position: absolute; z-index: 1; right: 0; bottom: 0; width: min(168px, 46%); height: 100%; object-fit: contain; object-position: right bottom; filter: drop-shadow(0 8px 16px #230d3b66); pointer-events: none; user-select: none; }
 .overview-metric.has-mascot .overview-metric-label,
-.overview-metric.has-mascot .overview-metric-footer { position: relative; z-index: 2; max-width: calc(100% - 158px); }
+.overview-metric.has-mascot .overview-metric-footer { position: relative; z-index: 2; max-width: calc(100% - min(158px, 39%)); }
 .overview-metric.has-mascot .overview-metric-footer { justify-content: flex-start; gap: 12px; }
 .overview-metric-footer { display: flex; grid-column: 1 / -1; align-items: end; justify-content: space-between; gap: 8px; min-width: 0; }
 .overview-metric-label { line-height: 1.5; }
@@ -277,6 +289,13 @@
 @media (max-width: 600px) {
   .admin-shell .bonus-counter-totals { grid-template-columns: minmax(0, 1fr); }
   .admin-shell .admin-content .overview-metric { grid-template-columns: minmax(0, 1fr) 25px; }
+  .admin-shell .admin-content .overview-metric.is-month.has-mascot { min-height: 124px; grid-template-rows: 1fr auto; padding: 10px; }
+  .overview-metric.is-month .overview-metric-label { align-self: start; }
+  .overview-metric.is-month .overview-metric-value { font-size: clamp(12px, 3.6vw, 20px); }
+  .overview-metric.has-mascot .overview-metric-mascot { width: min(102px, 62%); height: 87%; opacity: .56; }
+  .overview-metric.has-mascot :is(.overview-metric-label, .overview-metric-footer) {
+    max-width: none; text-shadow: 0 1px 4px #160f1f, 0 0 8px #160f1f;
+  }
   .overview-metric-action { white-space: nowrap; }
 }
 
@@ -285,8 +304,30 @@
   border-color: transparent;
   box-shadow: none;
 }
-.admin-shell .admin-content .admin-overview .overview-metric.is-month { background-color: #241433; background-image: linear-gradient(115deg, #1b1026 0%, #2c1840 52%, #3a2154 100%); }
-.admin-shell .admin-overview .overview-metric { background: var(--panel-surface); }
+.admin-shell .admin-content .admin-overview .admin-overview-metrics > .overview-metric {
+  background-color: #241433;
+  background-image: linear-gradient(115deg, #21132e 0%, #382448 46%, #584066 100%);
+  background-size: 200% 100%;
+  background-position: 50% 50%;
+}
+.admin-shell .admin-content .admin-overview .overview-metric.is-month[data-month-metric='loaded'] {
+  background: linear-gradient(115deg, #0d2e27, #145442 52%, #206d51);
+  color: #f0fff7;
+}
+.overview-metric.is-month[data-month-metric='loaded'] .overview-metric-label { color: #dcf3e7; }
+.overview-metric.is-month[data-month-metric='loaded'] .overview-metric-label small { color: #aed9c5; }
+.admin-shell .admin-content .admin-overview .overview-metric.is-month[data-month-metric='withdrawals'] {
+  background: linear-gradient(115deg, #3c121c, #631e2b 52%, #862b39);
+  color: #fff3f4;
+}
+.overview-metric.is-month[data-month-metric='withdrawals'] .overview-metric-label { color: #f9dce1; }
+.overview-metric.is-month[data-month-metric='withdrawals'] .overview-metric-label small { color: #ebbac4; }
+.admin-shell .admin-content .admin-overview .overview-metric.is-month[data-month-metric='bonuses'] {
+  background: linear-gradient(115deg, #4b2119, #77361d 52%, #974722);
+  color: #fff4eb;
+}
+.overview-metric.is-month[data-month-metric='bonuses'] .overview-metric-label { color: #ffe1cc; }
+.overview-metric.is-month[data-month-metric='bonuses'] .overview-metric-label small { color: #f2c8ad; }
 .admin-shell .admin-overview .bonus-counter-grid .card,
 .admin-shell .admin-overview .bonus-counter-totals .card { background: var(--panel-surface); }
 .admin-shell .admin-overview .bonus-shift-history,
@@ -302,6 +343,10 @@
   from { opacity: 0; transform: translateY(9px); }
   to { opacity: 1; transform: translateY(0); }
 }
+@keyframes admin-month-cards-enter {
+  from { transform: translateX(12px); }
+  to { transform: translateX(0); }
+}
 @media (prefers-reduced-motion: no-preference) {
   .admin-shell .admin-overview :is(.overview-metric, .bonus-counter-grid .card, .bonus-counter-totals .card, .bonus-shift-history, .deposit-leaderboard) {
     animation: admin-data-card-enter .36s cubic-bezier(.2, .75, .25, 1) both;
@@ -316,7 +361,8 @@
   .admin-shell .admin-overview .bonus-counter-totals .card:nth-child(2),
   .admin-shell .admin-overview .deposit-leaderboard { animation-delay: .12s; }
   .admin-shell .admin-overview .bonus-shift-history { animation-delay: .16s; }
-  .admin-shell .admin-overview :is(.overview-metric:not(.is-month), .bonus-counter-grid .card, .bonus-counter-totals .card):hover {
+  .admin-shell .admin-overview .overview-metric:not(.is-month):hover { transform: translateY(-2px); }
+  .admin-shell .admin-overview :is(.bonus-counter-grid .card, .bonus-counter-totals .card):hover {
     transform: translateY(-2px);
     background: var(--panel-surface-raised);
   }
@@ -330,6 +376,8 @@
     background-repeat: no-repeat;
     animation: admin-data-card-enter .36s cubic-bezier(.2, .75, .25, 1) both;
   }
+  .admin-overview-month-cards { animation: admin-month-cards-enter .35s ease-out; }
+  .admin-shell .admin-overview .admin-overview-month-cards .overview-metric { animation: none; }
 }
 
 .admin-shell .admin-content .eyebrow { color: var(--panel-subtle); font-weight: 600; letter-spacing: .1em; }
@@ -687,10 +735,8 @@ html:has(.attention-shell), body:has(.attention-shell) { height: 100dvh; min-hei
 .admin-shell .admin-content button:hover:not(:disabled) { border-color: transparent; }
 .admin-shell .admin-navigation .admin-nav-group button:hover { border-color: transparent; }
 .admin-shell .admin-navigation .admin-nav-group button.active { border-color: transparent; background: var(--panel-accent-soft); box-shadow: none; }
-.admin-shell :is(.admin-menu-search, .admin-refresh, .admin-menu-toggle, .admin-staff-avatar) { border-color: transparent; background: var(--panel-surface-raised); }
-.admin-shell .admin-refresh:hover:not(:disabled) { border-color: transparent; background: var(--panel-hover); }
+.admin-shell :is(.admin-menu-search, .admin-menu-toggle) { border-color: transparent; background: var(--panel-surface-raised); }
 .admin-shell .admin-sidebar-brand { border-bottom-color: transparent; }
-.admin-shell .admin-staff-identity { border-left-color: var(--panel-border-soft); }
 .admin-shell .admin-content :is(.card, .cashier-create, .cashier-card, .player-create, .player-card, .contact-settings-card, .principal-create, .principal-card, .bonus-create, .bonus-offer, .account-create, .account-offer, .shift-switch, .cash-close-form, .theme-section, .theme-design-editor, .deposit-leaderboard) { border-color: transparent; box-shadow: none; }
 .admin-shell .admin-content :is(input, textarea, select):not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']) { border-color: transparent; background: var(--panel-surface-raised); }
 .admin-shell .admin-content :is(input, textarea, select):focus { border-color: var(--panel-accent-border); box-shadow: none; }
@@ -746,6 +792,9 @@ html:has(.attention-shell), body:has(.attention-shell) { height: 100dvh; min-hei
 .admin-shell ::-webkit-scrollbar-thumb { border-radius: 10px; background: #51465e; }
 @media (prefers-reduced-motion: no-preference) {
   .admin-shell .admin-overview :is(.overview-metric, .bonus-counter-grid .card, .bonus-counter-totals .card, .bonus-shift-history, .deposit-leaderboard, .deposit-leaderboard-list li) { background-image: none; animation: admin-data-card-enter .28s ease-out both; }
+  .admin-shell .admin-overview .admin-overview-metrics > .overview-metric {
+    animation: admin-data-card-enter .28s ease-out both, admin-violet-card-gradient 7s ease-in-out infinite alternate;
+  }
 }
 .admin-shell.attention-shell .admin-chat-actions :is(.admin-chat-complete, .admin-chat-reopen) { border-color: transparent; }
 
@@ -753,5 +802,3 @@ html:has(.attention-shell), body:has(.attention-shell) { height: 100dvh; min-hei
 .admin-shell.attention-shell .admin-content :is(.admin-chat-entry input, .admin-chat-composer textarea),
 .admin-shell.attention-shell .admin-content :is(.admin-chat-entry input, .admin-chat-composer textarea):focus { border-color: transparent; outline: none; box-shadow: none; }
 .admin-shell.attention-shell .admin-content :is(.admin-chat-entry input, .admin-chat-composer textarea):focus-visible { border-color: transparent; outline: none; background: var(--panel-hover); box-shadow: inset 2px 0 0 var(--panel-accent-border); }
-
-.admin-shell .admin-live-status{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;color:var(--panel-muted);font-size:11px}.admin-shell .admin-live-status i{width:6px;height:6px;border-radius:50%;background:#bfa46e}.admin-shell .admin-live-status.is-live i{background:#83b89a}.admin-shell .admin-live-status.is-demo i{background:#888}@media(max-width:600px){.admin-shell .admin-live-status span{display:none}}
