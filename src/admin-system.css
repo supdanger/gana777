@@ -282,10 +282,11 @@
   background-repeat: no-repeat;
   mask-image: linear-gradient(90deg, transparent 24%, #000 66%);
   opacity: var(--month-card-art-opacity);
+  filter: brightness(.8);
   pointer-events: none;
 }
 .overview-metric.is-month[data-month-metric='loaded']::before { background-position: right 48% center; background-size: min(80%, 350px) auto; }
-.overview-metric.is-month[data-month-metric='withdrawals']::before { background-position: right center; background-size: cover; filter: brightness(1.45); }
+.overview-metric.is-month[data-month-metric='withdrawals']::before { background-position: right center; background-size: cover; filter: brightness(1.16); }
 .overview-metric.is-month[data-month-metric='bonuses']::before { background-position: right 27% center; background-size: min(68%, 218px) auto; }
 .overview-metric.has-mascot .overview-metric-mascot { position: absolute; z-index: 1; right: 0; bottom: 0; width: min(168px, 46%); height: 100%; object-fit: contain; object-position: right bottom; filter: drop-shadow(0 8px 16px #230d3b66); pointer-events: none; user-select: none; }
 .overview-metric.has-mascot .overview-metric-label,
@@ -319,12 +320,12 @@
   box-shadow: none;
 }
 .admin-shell .admin-content .admin-overview .admin-overview-metrics > .overview-metric {
-  background: #30203e;
+  background: #261a32;
 }
 .admin-shell .admin-content .admin-overview .overview-metric.is-month[data-month-metric='loaded'] {
   --month-card-art: url('./assets/cargas-ondas-jade.webp');
   --month-card-art-opacity: .64;
-  background: linear-gradient(115deg, #0d2e27, #145442 52%, #206d51);
+  background: linear-gradient(115deg, #0a251f, #104335 52%, #1a5741);
   color: #f0fff7;
 }
 .overview-metric.is-month[data-month-metric='loaded'] .overview-metric-label { color: #dcf3e7; }
@@ -332,7 +333,7 @@
 .admin-shell .admin-content .admin-overview .overview-metric.is-month[data-month-metric='withdrawals'] {
   --month-card-art: url('./assets/retiros-brocado-burdeos.webp');
   --month-card-art-opacity: .62;
-  background: linear-gradient(115deg, #3c121c, #631e2b 52%, #862b39);
+  background: linear-gradient(115deg, #300e16, #4f1822 52%, #6b222e);
   color: #fff3f4;
 }
 .overview-metric.is-month[data-month-metric='withdrawals'] .overview-metric-label { color: #f9dce1; }
@@ -340,7 +341,7 @@
 .admin-shell .admin-content .admin-overview .overview-metric.is-month[data-month-metric='bonuses'] {
   --month-card-art: url('./assets/bonos-sello-cobre.webp');
   --month-card-art-opacity: .36;
-  background: linear-gradient(115deg, #4b2119, #77361d 52%, #974722);
+  background: linear-gradient(115deg, #3c1a14, #5f2b17 52%, #79391b);
   color: #fff4eb;
 }
 .overview-metric.is-month[data-month-metric='bonuses'] .overview-metric-label { color: #ffe1cc; }
