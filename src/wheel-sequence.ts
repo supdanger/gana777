@@ -1,5 +1,5 @@
 export type WheelSlice = { amount: number; slots: number };
-export type WheelProgress = { approved: number; goal: number };
+export type WheelProgress = { approved: number; goal: number; activated?: boolean };
 
 export function buildWheelSequence(prizes: readonly WheelSlice[], random: () => number = Math.random): number[] {
   if (!prizes.length) throw new Error('La ruleta necesita al menos un premio.');

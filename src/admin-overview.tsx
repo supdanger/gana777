@@ -3,6 +3,7 @@ import { ArrowDownToLine, ArrowUpFromLine, ArrowUpRight, MessagesSquare, UserRou
 import monthLoadsPanda from './assets/panda-inicio-navideno.webp';
 import monthWithdrawPanda from './assets/panda-retiros-ano-nuevo-chino.webp';
 import monthBonusesPanda from './assets/panda-bonos.webp';
+import { AdminWheelOverview } from './admin-wheel-overview';
 import { useAdminRefreshVersion } from './admin-refresh';
 import { money, supabase, type RequestRow } from './lib';
 import { operationalMonthLabel, readOperationalMonthTotals, summarizeOperationalMonth, type OperationalMonthTotals } from './operational-totals';
@@ -124,6 +125,7 @@ export function AdminOverview({ counts, permissions, superAdmin, navigate, note,
       <span className="overview-metric-label">{title}</span><span className="overview-metric-icon"><Icon size={16} aria-hidden="true" /></span>
       <span className="overview-metric-footer"><strong className="overview-metric-value">{value}</strong><span className="overview-metric-action">Ver sección<ArrowUpRight size={13} aria-hidden="true" /></span></span>
     </button>)}</div>
+    {can('wheel') && <AdminWheelOverview demo={demo} />}
     <div className="admin-overview-grid"><div>{bonuses}</div><div>{leaderboard}</div></div>
   </section>;
 }

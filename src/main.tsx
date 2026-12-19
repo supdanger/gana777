@@ -365,15 +365,9 @@ function App() {
       const request = ++latest;
       const { data, error } = await db.rpc('player_wheel_progress');
       if (!alive || request !== latest) return;
-      if (error?.code === 'PGRST202' || error?.code === '42883') {
-        const fallback = await db.rpc('player_wheel_eligible');
-        if (!alive || request !== latest) return;
-        if (!fallback.error) setWheelEligible(fallback.data === true);
-      } else if (!error) {
-        const progress = data as WheelProgress | null;
-        setWheelProgress(progress ? { userId, value: progress } : null);
-        setWheelEligible(progress != null && progress.approved >= progress.goal);
-      }
+      const progress = error ? null : data as WheelProgress | null;
+      setWheelProgress(progress?.goal === 150000 ? { userId, value: progress } : null);
+      setWheelEligible(progress?.goal === 150000 && progress.approved >= 150000 && progress.activated === true);
       setWheelEligibilityReady(true);
     };
     setWheelEligible(false);

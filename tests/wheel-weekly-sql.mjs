@@ -23,10 +23,13 @@ try {
     create function auth.uid() returns uuid language sql stable as $$select '${user}'::uuid$$;
     create function auth.role() returns text language sql stable as $$select 'authenticated'::text$$;
     create function public.is_panel_user(uuid) returns boolean language sql stable as $$select false$$;
+    create function public.has_admin_permission(text) returns boolean language sql stable as $$select true$$;
+    create table public.user_profiles (user_id uuid, username text, display_name text);
+    insert into public.user_profiles values ('${user}', 'jugador', 'Jugador de prueba');
     create table public.app_settings (id boolean, wheel_enabled boolean);
     insert into public.app_settings values (true, true);
     create table public.requests (
-      user_id uuid, kind text, status text, amount numeric, created_at timestamptz, approved_at timestamptz
+      user_id uuid, kind text, status text, amount numeric, created_at timestamptz, approved_at timestamptz, id uuid default gen_random_uuid()
     );
     create table public.wheel_cycles (
       id uuid default gen_random_uuid(), user_id uuid, sequence numeric[], layout jsonb, cursor int,
@@ -46,10 +49,18 @@ try {
   await migrate('112_wheel_home_progress.sql');
   await migrate('116_live_wheel_prizes.sql');
   await migrate('118_weekly_wheel_reactivation.sql');
+  await migrate('121_wheel_first_activation.sql');
+  await migrate('122_admin_wheel_overview.sql');
 
   await deposit(100_000, '2026-12-07T08:00:00Z', '2026-12-07T09:00:00Z');
   assert.match((await gate(firstSpin)).message, /150\.000/);
-  await deposit(50_000, '2026-12-08T08:00:00Z', firstSpin);
+  await deposit(50_000, '2026-12-07T21:00:00Z', '2026-12-07T22:00:00Z');
+  assert.match((await gate(firstSpin)).message, /12 horas/);
+  await deposit(1_000, '2026-12-08T09:59:59Z', firstSpin);
+  assert.match((await gate(firstSpin)).message, /12 horas/);
+  await deposit(1_000, firstSpin, null, 'pending');
+  assert.match((await gate(firstSpin)).message, /12 horas/);
+  await db.exec("update public.requests set status = 'approved', approved_at = '2026-12-08T10:00:00Z' where status = 'pending'");
   assert.deepEqual(await gate(firstSpin), { message: null, error_code: null, next_spin_at: null });
   await db.query(
     'insert into public.wheel_spins(user_id, cycle_id, amount, position, created_at) values ($1, $2, 500, 1, $3)',
@@ -70,18 +81,39 @@ try {
   assert.ok((await gate('2026-12-13T02:59:59Z')).next_spin_at);
   assert.match((await gate(nextSunday)).message, /150\.000/);
   await deposit(150_000, nextSunday, nextSunday);
-  assert.deepEqual(await gate(nextSunday), { message: null, error_code: null, next_spin_at: null });
+  assert.match((await gate(nextSunday)).message, /12 horas/);
+  await deposit(1000, '2026-12-13T15:00:00Z', '2026-12-13T15:00:00Z');
+  assert.deepEqual(await gate('2026-12-13T15:00:00Z'), { message: null, error_code: null, next_spin_at: null });
 
   await db.exec(`
     truncate public.wheel_spins, public.requests;
-    insert into public.requests values ('${user}', 'deposit', 'approved', 150000, now(), now());
+    insert into public.requests values ('${user}', 'deposit', 'approved', 100000, now(), now());
     set role authenticated;
   `);
-  assert.deepEqual((await row('select public.player_wheel_progress() as result')).result, { approved: 150_000, goal: 150_000 });
+  assert.deepEqual((await row('select public.player_wheel_progress() as result')).result, { approved: 100_000, goal: 150_000, activated: false });
+  assert.equal((await row('select public.wheel_state() as result')).result.can_spin, false);
+  await assert.rejects(row('select public.spin_wheel()'), /150\.000/);
+  await db.exec(`reset role; update public.requests set amount = 150000; set role authenticated;`);
+  assert.equal((await row('select public.wheel_state() as result')).result.can_spin, false);
+  await assert.rejects(row('select public.spin_wheel()'), /12 horas/);
+  await db.exec(`reset role; update public.requests set created_at = now() - interval '12 hours', approved_at = now() - interval '12 hours'; insert into public.requests values ('${user}', 'deposit', 'approved', 1000, now(), now()); set role authenticated;`);
+  assert.deepEqual((await row('select public.player_wheel_progress() as result')).result, { approved: 151_000, goal: 150_000, activated: true });
   assert.equal((await row('select public.wheel_state() as result')).result.can_spin, true);
   assert.equal((await row('select public.spin_wheel() as result')).result.amount, 500);
   assert.equal((await row('select public.wheel_state() as result')).result.can_spin, false);
   await assert.rejects(row('select public.spin_wheel()'), /24 horas/);
+  const overview = (await row("select public.admin_wheel_overview(0, 'cooldown', 'jugador') as result")).result;
+  assert.equal(overview.summary.activated, 1);
+  assert.equal(overview.summary.cooldown, 1);
+  assert.equal(overview.summary.ready, 0);
+  assert.equal(overview.summary.played, 1);
+  assert.equal(overview.total, 1);
+  assert.equal(overview.players[0].approved, 151000);
+  assert.equal(overview.players[0].last_load_status, 'approved');
+  assert.ok(overview.players[0].last_load_at);
+  assert.ok(overview.players[0].goal_at);
+  assert.ok(overview.players[0].next_spin_at);
+  assert.equal((await row("select public.admin_wheel_overview(0, 'ready', '') as result")).result.total, 0);
   console.log('Reglas semanales, límites de 12 y 24 horas, y RPC de la ruleta verificados.');
 } finally {
   await db.close();
