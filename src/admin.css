@@ -1980,10 +1980,10 @@ a.chat-entry-link:hover { filter: brightness(1.08); }
 .admin-wheel-overview-heading h2 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 20px; }
 .admin-wheel-overview-heading p { color: var(--panel-muted); font-size: 12px; margin: 5px 0 0; }
 .admin-wheel-overview-heading button { display: inline-flex; align-items: center; gap: 6px; }
-.admin-wheel-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
-.admin-wheel-metrics > div { display: grid; gap: 8px; padding: 13px; background: var(--panel-surface-inset); border: 1px solid var(--panel-border); border-radius: 10px; }
-.admin-wheel-metrics span { color: var(--panel-muted); font-size: 12px; }
-.admin-wheel-metrics strong { font-size: 23px; }
+.admin-wheel-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 10px; }
+.admin-wheel-metrics > div { display: grid; gap: 8px; min-width: 0; padding: 13px; overflow: hidden; container-type: inline-size; background: var(--panel-surface-inset); border: 1px solid var(--panel-border); border-radius: 10px; }
+.admin-wheel-metrics span { min-width: 0; color: var(--panel-muted); font-size: 12px; }
+.admin-wheel-metrics strong { min-width: 0; max-width: 100%; font-size: min(23px, calc(100cqi / 13)); line-height: 1.15; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .admin-wheel-chart { display: grid; gap: 6px; }
 .admin-content .admin-wheel-chart button { display: grid; grid-template-columns: minmax(130px, 1fr) minmax(60px, 2fr) 48px; align-items: center; gap: 10px; text-align: left; background: var(--panel-surface-inset); color: var(--panel-text); border: 1px solid var(--panel-border); padding: 9px; border-radius: 7px; font-size: 13px; }
 .admin-content .admin-wheel-chart button.active { border-color: var(--panel-warning); }
